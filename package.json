@@ -1,0 +1,23 @@
+{
+  "name": "high-throughput-email-campaign",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "campaign": "node dist/src/cli/campaign.js"
+  },
+  "dependencies": {
+    "csv-parse": "^6.1.0",
+    "undici": "^7.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.17.0",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  }
+}

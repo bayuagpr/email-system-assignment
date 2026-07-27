@@ -1,0 +1,100 @@
+import { open } from "node:fs/promises"
+import { performance } from "node:perf_hooks"
+import type {
+  CampaignConfig,
+  CampaignResult,
+  PreparedRecipient,
+  ProviderBatch,
+} from "../domain/types.js"
+import { HttpProvider } from "../provider/http-provider.js"
+import {
+  startMock,
+  stopMock,
+  type MockHandle,
+} from "../provider/mock-provider.js"
+import { readRecipients } from "../recipient/read-recipients.js"
+
+export async function runCampaign(
+  config: CampaignConfig,
+): Promise<CampaignResult> {
+  const startedAt = performance.now()
+  const failureFile = await open(config.failurePath, "w")
+  let mock: MockHandle | undefined
+  let provider: HttpProvider | undefined
+  let attempted = 0
+  let accepted = 0
+  let failed = 0
+
+  try {
+    mock = await startMock({
+      templateId: config.templateId,
+      latencyMs: config.providerLatencyMs,
+      failureRate: config.failureRate,
+    })
+    provider = new HttpProvider(mock.endpoint)
+    const providerClient = provider
+
+    const recordBatch = async (recipients: PreparedRecipient[]) => {
+      const counts = await attemptProviderBatch(
+        providerClient,
+        { templateId: config.templateId, recipients },
+        config.requestTimeoutMs,
+      )
+      attempted += counts.attempted
+      accepted += counts.accepted
+      failed += counts.failed
+    }
+
+    let recipients: PreparedRecipient[] = []
+    for await (const input of readRecipients(config.inputPath)) {
+      recipients.push({
+        email: input.email,
+        resolvedName: input.name?.trim() || "there",
+      })
+
+      if (recipients.length === config.batchSize) {
+        await recordBatch(recipients)
+        recipients = []
+      }
+    }
+
+    if (recipients.length > 0) {
+      await recordBatch(recipients)
+    }
+  } finally {
+    try {
+      await failureFile.close()
+    } finally {
+      try {
+        if (provider) await provider.close()
+      } finally {
+        if (mock) await stopMock(mock)
+      }
+    }
+  }
+
+  return {
+    attempted,
+    accepted,
+    failed,
+    elapsedMs: Math.max(0, Math.round(performance.now() - startedAt)),
+    failurePath: config.failurePath,
+  }
+}
+
+async function attemptProviderBatch(
+  provider: HttpProvider,
+  batch: ProviderBatch,
+  timeoutMs: number,
+): Promise<{ attempted: number; accepted: number; failed: number }> {
+  const result = await provider.submitBatch(batch, timeoutMs)
+  const attempted = batch.recipients.length
+  if (result.status === "failed") {
+    return { attempted, accepted: 0, failed: attempted }
+  }
+
+  const accepted = result.outcomes.filter(
+    (outcome) => outcome === "accepted",
+  ).length
+  return { attempted, accepted, failed: attempted - accepted }
+}
