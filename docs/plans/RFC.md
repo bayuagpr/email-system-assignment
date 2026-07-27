@@ -43,6 +43,8 @@ idealDuration = 1,000,000 / 25,000 = 40 seconds
 
 Forty seconds is a model-derived lower bound, not an acceptance threshold or an AWS SES claim.
 
+Performance risk is tested before the complete resilient lifecycle is finished, but no early result is treated as final acceptance. The delivery sequence first establishes a thin HTTP path, then independently builds the synthetic generator and bounded concurrent submission. Those branches converge in a provisional healthy-path benchmark before input, accounting, and lifecycle hardening complete.
+
 ## 2. Context and problem
 
 One technical operator needs to attempt one promotional Campaign for a trusted, consented, unique Recipient Set. Every customer receives the same provider-stored Campaign Template with recipient-specific name Personalization.
@@ -289,6 +291,19 @@ No failure path may silently convert a failed recipient to accepted or omit a kn
 
 Exclude compilation, fixture generation, mock startup, failure-file truncation, and mock shutdown.
 
+Use two distinct benchmark stages:
+
+1. **Provisional healthy-path benchmark:** run after the synthetic generator and bounded concurrent HTTP submission exist. Use valid, fully named recipients, fixed mock latency, and zero failures. Its purpose is to confirm or reject batching, pool reuse, concurrency, serialization, and local-machine throughput assumptions. It is not evidence that malformed input, failures, timeouts, or cleanup are correct.
+2. **Authoritative one-million-recipient benchmark:** run only after strict input behavior, complete accounting, backpressured failure output, resilient lifecycle cleanup, and the operator CLI pass acceptance. This is the only benchmark allowed to support the final Campaign claim.
+
+The provisional stage uses a dedicated developer harness invoked with:
+
+```powershell
+npm run benchmark:provisional
+```
+
+The harness calls internal generator and bounded-submission APIs directly. It starts the loopback mock, constructs the fixed healthy-path configuration in code, measures only pipeline execution, prints provisional throughput metrics, and closes the adapter and mock. It does not depend on the operator Campaign CLI, implement general-purpose argument parsing, promise the formal Campaign Result output contract, or take ownership of final exit-status semantics.
+
 Start immediately before the first CSV read. Stop after input completion, active-request settlement, and failure-writer flush.
 
 Run the same one-million-row input at:
@@ -330,6 +345,26 @@ Prioritize external behavior:
 
 Do not test private promise-set size, internal stream calls, or implementation-specific scheduling order.
 
+### 12.1 TDD execution policy
+
+Use strict red–green cycles for tickets whose behavior has a stable public seam. Write one failing behavioral example, implement only enough to pass it, then continue with the next vertical slice. Expected values must come from this RFC or independent literal examples rather than recomputing the implementation's result.
+
+The confirmed seams are:
+
+| Ticket capability | Public seam under test | Primary test style |
+| --- | --- | --- |
+| Thin HTTP Campaign path | Campaign runner against the real loopback mock | Integration-first TDD |
+| Synthetic Recipient Set generator | Generator API and observable CSV output | Focused behavior TDD |
+| Bounded concurrent submission | HTTP `ProviderAdapter` and batch-result async stream | Contract and concurrency TDD |
+| Validation and Personalization | Recipient preparation, strict CSV source, and batcher | Focused behavior TDD |
+| Campaign accounting and failure output | Accounting API and observable failure file | Unit plus filesystem integration TDD |
+| Resilient Campaign lifecycle | Public `runCampaign` behavior against the real loopback mock | Integration-first TDD |
+| Operator Campaign CLI | Spawned compiled process, output channels, exit status, and cleanup | Process-level TDD |
+
+Mock only the external provider boundary when deterministic control is required; otherwise use the real loopback mock, temporary files, and public APIs. Never mock internal Campaign modules or test private scheduling, buffering, parser configuration, or resource fields.
+
+The provisional and authoritative benchmark tickets are measurement and acceptance work, not TDD targets. Their deterministic harness configuration, cleanup, and output shape may receive smoke coverage, but throughput must be measured and must not be encoded as a brittle automated timing assertion.
+
 ## 13. Delivery and rollback
 
 This is a local CLI with no production deployment. Delivery consists of compiled source, passing tests, and a reproducible benchmark command.
@@ -346,6 +381,45 @@ Rollback is source-level: revert the latest atomic commit. No persistent schema 
 ---
 
 ## Implementation plan
+
+### Execution sequence
+
+The numbered implementation tasks below remain detailed capability references. Execute them through the local tracker in this risk-first order:
+
+1. Establish the thin successful Campaign path.
+2. Build the streaming synthetic Recipient Set generator.
+3. Build pooled, bounded concurrent batch submission.
+4. Run the provisional healthy-path benchmark and resolve any architectural throughput blocker.
+5. Add strict streamed input validation and Personalization.
+6. Add complete Campaign accounting and backpressured failure output.
+7. Compose and verify the resilient Campaign lifecycle.
+8. Expose the final operator Campaign CLI.
+9. Run and document the authoritative million-recipient benchmark.
+
+The generator portion of Task 8 therefore executes early as its own ticket and atomic commit; the operator CLI portion remains gated on the resilient lifecycle. Task 9 is likewise split into an early provisional benchmark and a final authoritative benchmark. The local issue files define the blocking graph and take precedence over the original numerical task order.
+
+### Atomic commit contract
+
+Each local tracker ticket is one atomic delivery unit and must produce exactly one commit after its acceptance criteria and required validation pass. Red–green cycles within a TDD ticket remain uncommitted until that ticket is green. Never combine work from multiple tickets in one commit, and never include unrelated worktree changes.
+
+Before each commit:
+
+1. Run the ticket's focused validation and the full routine suite required at that stage.
+2. Review semantic changes with `sem diff --format json`, using `git diff` only as a fallback.
+3. Confirm the staged changes belong only to the current ticket.
+4. Create the mapped commit immediately; do not defer several completed tickets into a later batch.
+
+| Ticket | Required commit |
+| --- | --- |
+| 01 — Thin HTTP Campaign path | `feat(01-01): establish thin HTTP Campaign path` |
+| 02 — Synthetic Recipient Set generator | `feat(01-02): generate synthetic Recipient Sets` |
+| 03 — Bounded concurrent submission | `feat(01-03): submit batches with bounded concurrency` |
+| 04 — Provisional healthy-path benchmark | `perf(01-04): add provisional healthy-path benchmark` |
+| 05 — Validation and Personalization | `feat(01-05): validate and personalize Recipient Sets` |
+| 06 — Campaign accounting and failure output | `feat(01-06): record Campaign outcomes and failures` |
+| 07 — Resilient Campaign lifecycle | `feat(01-07): coordinate resilient Campaign lifecycle` |
+| 08 — Operator Campaign CLI | `feat(01-08): expose operator Campaign CLI` |
+| 09 — Final million-recipient benchmark | `perf(01-09): verify million-recipient Campaign` |
 
 ### Prerequisite: establish version control
 
@@ -992,7 +1066,9 @@ git add src/campaign/run-campaign.ts test/integration/run-campaign.test.ts test/
 git commit -m "feat(01-07): coordinate complete campaign lifecycle"
 ```
 
-### Task 8: Add operator CLI and synthetic generator
+### Task 8 capability reference: operator CLI and synthetic generator
+
+Execute this capability as two vertical slices: the synthetic generator after the thin HTTP path, and the operator Campaign CLI after the resilient lifecycle.
 
 **Files:**
 
@@ -1081,7 +1157,11 @@ git add src/cli src/generator test/integration/campaign-cli.test.ts test/integra
 git commit -m "feat(01-08): expose campaign and generator CLIs"
 ```
 
-### Task 9: Verify benchmark behavior and document operation
+### Task 9 capability reference: verify benchmark behavior and document operation
+
+Execute this capability as two checkpoints: a provisional healthy-path benchmark after bounded concurrent submission, and the authoritative one-million-recipient benchmark after the operator CLI is complete.
+
+For the provisional checkpoint, create a developer-facing harness and `benchmark:provisional` package script that invoke internal APIs directly. Keep its fixed healthy-path configuration and provisional metrics separate from the operator CLI implemented later.
 
 **Files:**
 

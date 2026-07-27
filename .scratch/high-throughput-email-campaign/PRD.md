@@ -16,6 +16,8 @@ The main benchmark assumes a sufficiently high SES daily quota and send rate, 20
 
 The project also provides a streaming synthetic Recipient Set generator for one million unique `@maildrop.cc` addresses. Generated recipients are authorized only for the local mock and must never be sent through a real provider.
 
+Delivery uses two benchmark stages. An early provisional benchmark runs after the synthetic generator, batching, connection reuse, and bounded concurrency exist. It uses only valid, fully named recipients, fixed mock latency, and zero failures to test whether the performance architecture is viable. The authoritative one-million-recipient benchmark remains gated on strict input handling, complete Campaign accounting, failure backpressure, resilient lifecycle cleanup, and the operator CLI.
+
 ## User Stories
 
 1. As a campaign operator, I want to submit one promotional Campaign to 1,000,000 customers, so that the entire Recipient Set is attempted quickly.
@@ -51,17 +53,7 @@ The project also provides a streaming synthetic Recipient Set generator for one 
 31. As a campaign operator, I want a concise Campaign Result, so that I can quickly see attempted, accepted, and failed counts and elapsed time.
 32. As a campaign operator, I want the CLI to exit nonzero after any partial failure, so that automation does not confuse partial acceptance with complete success.
 33. As a campaign operator, I want a zero exit code when every valid recipient is accepted and no input row fails, so that successful automation is unambiguous.
-34. As a developer, I want a local HTTP mock provider, so that the demonstration exercises the real HTTP and connection-pooling path without cloud credentials.
-35. As a developer, I want mock latency configurable with a 200 ms default, so that the benchmark can model network waiting without claiming actual SES latency.
-36. As a developer, I want the mock's default failure rate to be zero, so that the primary benchmark measures the healthy throughput path.
-37. As a developer, I want optional mock failure injection, so that I can verify continuation and failure-file behavior separately.
-38. As a developer, I want one CLI command to start the mock, run the Campaign, print the result, and stop the mock, so that the demonstration is reproducible.
-39. As a developer, I want settled tuning values used by default, so that the common command needs only an input and Campaign Template identifier.
-40. As a developer, I want a streaming generator for one million unique synthetic recipients, so that I can reproduce the benchmark without committing a large fixture.
-41. As a developer, I want generated recipient files excluded from source control, so that large disposable data does not enter the repository.
-42. As a developer, I want the integration test to exercise the complete sending seam, so that external behavior is covered with high return on testing effort.
-43. As a developer, I want the one-million-recipient run excluded from routine tests, so that normal feedback remains fast.
-44. As a developer, I want only a few focused unit tests for isolated edge cases, so that the suite avoids testing implementation details.
+
 
 ## Implementation Decisions
 
@@ -94,6 +86,10 @@ The project also provides a streaming synthetic Recipient Set generator for one 
 - Provide a single Campaign command whose required arguments are the input CSV and Campaign Template identifier. Use the settled batch size, concurrency, and latency as overridable defaults.
 - Provide a streaming synthetic-recipient generator with count and output options. Generate unique `customerNNNNNNN@maildrop.cc` addresses and corresponding names.
 - Restrict generated `@maildrop.cc` data to the local mock provider. It is not authorized recipient data for a real provider.
+- Implement the synthetic generator immediately after the thin HTTP Campaign path so realistic performance input is available early.
+- Run a provisional healthy-path benchmark after bounded concurrent submission exists. Use valid, fully named generated recipients, fixed mock latency, and zero injected failures.
+- Treat the provisional benchmark as an architecture checkpoint only. It may confirm or reject throughput assumptions, but it cannot establish final Campaign correctness.
+- Run the authoritative one-million-recipient benchmark only after strict CSV handling, complete accounting, backpressured failure output, fatal-error draining, cleanup, and operator CLI behavior are verified.
 
 ## Testing Decisions
 
@@ -105,6 +101,8 @@ The project also provides a streaming synthetic Recipient Set generator for one 
 - Test request timeout behavior with a deliberately delayed mock response and verify the affected batch is marked failed while unrelated batches continue.
 - Test failure-stream behavior with enough injected failures to exercise backpressure without using one million recipients.
 - Keep the one-million-recipient Campaign as an explicit benchmark, not an automated test.
+- Keep the provisional benchmark outside routine tests as well; use a smaller generated Recipient Set that is large enough to sustain the configured concurrency.
+- Require the final benchmark to preserve `attempted = accepted = 1,000,000` and `failed = 0`; the provisional benchmark does not replace this acceptance condition.
 - No prior implementation or test patterns exist in the repository; the new CLI integration seam becomes the project’s prior art.
 
 ## Out of Scope
@@ -129,6 +127,7 @@ The project also provides a streaming synthetic Recipient Set generator for one 
 
 - Provider Acceptance means the provider has acknowledged queueing a personalized message; it does not mean inbox delivery.
 - The mock's theoretical throughput with 50 recipients per batch, 100 requests in flight, and 200 ms latency is about 25,000 recipients per second, yielding an idealized Campaign duration near 40 seconds. This is a client-side benchmark expectation, not a provider guarantee.
+- A provisional benchmark result describes only the healthy performance path available at that stage. Final claims require the complete resilient Campaign lifecycle and authoritative benchmark.
 - A SendGrid-style provider could accept up to 1,000 recipients per request, while the selected SES-style profile uses 50. The engine remains provider-independent so a future adapter can supply a different batch ceiling without redesigning the pipeline.
 - The failure file is observable during execution, but buffered writes are not guaranteed durable on disk immediately after each error.
 - Domain vocabulary is defined by the repository glossary; implementation constraints and benchmark assumptions are maintained separately from that glossary.
