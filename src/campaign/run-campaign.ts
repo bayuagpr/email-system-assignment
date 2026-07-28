@@ -70,8 +70,11 @@ export async function runCampaign(
   }
 }
 
-async function* campaignBatches(
-  config: CampaignConfig,
+export async function* campaignBatches(
+  config: Pick<
+    CampaignConfig,
+    "inputPath" | "templateId" | "batchSize"
+  >,
 ): AsyncIterable<ProviderBatch> {
   let recipients: PreparedRecipient[] = []
   for await (const input of readRecipients(config.inputPath)) {

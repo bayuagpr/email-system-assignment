@@ -9,7 +9,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "campaign": "node dist/src/cli/campaign.js"
+    "campaign": "node dist/src/cli/campaign.js",
+    "benchmark:provisional": "npm run build --silent && node dist/src/benchmark/provisional.js"
   },
   "dependencies": {
     "csv-parse": "^6.1.0",
