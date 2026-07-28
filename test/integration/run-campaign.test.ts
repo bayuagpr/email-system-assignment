@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
@@ -19,7 +19,6 @@ describe("run Campaign", () => {
     const directory = await mkdtemp(join(tmpdir(), "campaign-"))
     temporaryDirectories.push(directory)
     const inputPath = join(directory, "recipients.csv")
-    const failurePath = join(directory, "failed-recipients.txt")
 
     await writeFile(
       inputPath,
@@ -39,7 +38,6 @@ describe("run Campaign", () => {
       requestTimeoutMs: 1_000,
       providerLatencyMs: 0,
       failureRate: 0,
-      failurePath,
     })
 
     expect(result).toEqual({
@@ -47,17 +45,14 @@ describe("run Campaign", () => {
       accepted: 3,
       failed: 0,
       elapsedMs: expect.any(Number),
-      failurePath,
     })
     expect(result.elapsedMs).toBeGreaterThanOrEqual(0)
-    expect(await readFile(failurePath, "utf8")).toBe("")
   })
 
   it("counts an invalid row as failed while later valid recipients continue", async () => {
     const directory = await mkdtemp(join(tmpdir(), "campaign-"))
     temporaryDirectories.push(directory)
     const inputPath = join(directory, "recipients.csv")
-    const failurePath = join(directory, "failed-recipients.txt")
 
     await writeFile(
       inputPath,
@@ -76,7 +71,6 @@ describe("run Campaign", () => {
       requestTimeoutMs: 1_000,
       providerLatencyMs: 0,
       failureRate: 0,
-      failurePath,
     })
 
     expect(result).toEqual({
@@ -84,7 +78,6 @@ describe("run Campaign", () => {
       accepted: 1,
       failed: 1,
       elapsedMs: expect.any(Number),
-      failurePath,
     })
   })
 })

@@ -6,7 +6,6 @@ export type CampaignConfig = {
   requestTimeoutMs: number
   providerLatencyMs: number
   failureRate: number
-  failurePath: string
 }
 
 export const DEFAULTS = {
@@ -22,7 +21,6 @@ export type CampaignResult = {
   accepted: number
   failed: number
   elapsedMs: number
-  failurePath: string
 }
 
 export type RecipientInput = {

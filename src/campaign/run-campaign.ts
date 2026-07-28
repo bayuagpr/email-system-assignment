@@ -1,4 +1,3 @@
-import { open } from "node:fs/promises"
 import { performance } from "node:perf_hooks"
 import type {
   CampaignConfig,
@@ -6,8 +5,8 @@ import type {
   PreparationResult,
   PreparedRecipient,
   ProviderBatch,
-  ProviderBatchResult,
 } from "../domain/types.js"
+import { CampaignAccumulator } from "./campaign-accumulator.js"
 import { HttpProvider } from "../provider/http-provider.js"
 import {
   startMock,
@@ -23,12 +22,9 @@ export async function runCampaign(
   config: CampaignConfig,
 ): Promise<CampaignResult> {
   const startedAt = performance.now()
-  const failureFile = await open(config.failurePath, "w")
+  const accounting = new CampaignAccumulator()
   let mock: MockHandle | undefined
   let provider: HttpProvider | undefined
-  let attempted = 0
-  let accepted = 0
-  let failed = 0
 
   try {
     mock = await startMock({
@@ -41,10 +37,7 @@ export async function runCampaign(
 
     for await (const { batch, result } of submitBatches(
       campaignBatches(config, (preparation) => {
-        if (preparation.status === "invalid") {
-          attempted += 1
-          failed += 1
-        }
+        accounting.recordPreparation(preparation)
       }),
       providerClient,
       {
@@ -52,30 +45,19 @@ export async function runCampaign(
         timeoutMs: config.requestTimeoutMs,
       },
     )) {
-      const counts = countProviderBatch(batch, result)
-      attempted += counts.attempted
-      accepted += counts.accepted
-      failed += counts.failed
+      accounting.recordBatch(batch, result)
     }
   } finally {
     try {
-      await failureFile.close()
+      if (provider) await provider.close()
     } finally {
-      try {
-        if (provider) await provider.close()
-      } finally {
-        if (mock) await stopMock(mock)
-      }
+      if (mock) await stopMock(mock)
     }
   }
 
-  return {
-    attempted,
-    accepted,
-    failed,
-    elapsedMs: Math.max(0, Math.round(performance.now() - startedAt)),
-    failurePath: config.failurePath,
-  }
+  return accounting.toCampaignResult(
+    Math.max(0, Math.round(performance.now() - startedAt)),
+  )
 }
 
 export async function* campaignBatches(
@@ -103,19 +85,4 @@ async function* validRecipients(
     recordPreparation(result)
     if (result.status === "prepared") yield result.recipient
   }
-}
-
-function countProviderBatch(
-  batch: ProviderBatch,
-  result: ProviderBatchResult,
-): { attempted: number; accepted: number; failed: number } {
-  const attempted = batch.recipients.length
-  if (result.status !== "completed") {
-    return { attempted, accepted: 0, failed: attempted }
-  }
-
-  const accepted = result.outcomes.filter(
-    (outcome) => outcome === "accepted",
-  ).length
-  return { attempted, accepted, failed: attempted - accepted }
 }

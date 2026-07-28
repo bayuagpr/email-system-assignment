@@ -21,7 +21,7 @@ The email provider's acknowledgement that a personalized message has been queued
 _Avoid_: Delivered, inboxed, sent
 
 **Campaign Result**:
-The final record produced after every valid recipient batch has been attempted, containing attempted, provider-accepted, and failed recipient counts, total elapsed time, and a reference to the recorded failed addresses. A failure does not prevent unrelated recipients from being attempted.
+The final record produced after every parsed recipient has reached an accepted or failed outcome, containing attempted, provider-accepted, and failed recipient counts plus total elapsed time. A failure does not prevent unrelated recipients from being attempted.
 _Avoid_: Delivery report, success response
 
 **Personalization**:

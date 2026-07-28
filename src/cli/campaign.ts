@@ -36,9 +36,6 @@ async function main(): Promise<void> {
       DEFAULTS.providerLatencyMs,
     ),
     failureRate: numberOption("failure-rate", DEFAULTS.failureRate),
-    failurePath: resolve(
-      option("failure-path") ?? "failed-recipients.txt",
-    ),
   }
 
   console.log(JSON.stringify(await runCampaign(config)))
