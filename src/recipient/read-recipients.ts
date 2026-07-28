@@ -10,6 +10,10 @@ export async function* readRecipients(
       columns: true,
       bom: true,
       skip_empty_lines: true,
+      skip_records_with_error: false,
+      relax_column_count: false,
+      max_record_size: 4_096,
+      trim: true,
     }),
   )
 

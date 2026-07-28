@@ -52,4 +52,39 @@ describe("run Campaign", () => {
     expect(result.elapsedMs).toBeGreaterThanOrEqual(0)
     expect(await readFile(failurePath, "utf8")).toBe("")
   })
+
+  it("counts an invalid row as failed while later valid recipients continue", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "campaign-"))
+    temporaryDirectories.push(directory)
+    const inputPath = join(directory, "recipients.csv")
+    const failurePath = join(directory, "failed-recipients.txt")
+
+    await writeFile(
+      inputPath,
+      [
+        "email,name",
+        "not-an-email,Invalid",
+        "grace@example.com,Grace",
+      ].join("\n"),
+    )
+
+    const result = await runCampaign({
+      inputPath,
+      templateId: "promotion-2026",
+      batchSize: 1,
+      maxInFlight: 1,
+      requestTimeoutMs: 1_000,
+      providerLatencyMs: 0,
+      failureRate: 0,
+      failurePath,
+    })
+
+    expect(result).toEqual({
+      attempted: 2,
+      accepted: 1,
+      failed: 1,
+      elapsedMs: expect.any(Number),
+      failurePath,
+    })
+  })
 })

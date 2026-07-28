@@ -35,6 +35,17 @@ export type PreparedRecipient = {
   resolvedName: string
 }
 
+export type PreparationResult =
+  | {
+      status: "prepared"
+      recipient: PreparedRecipient
+      usedNameFallback: boolean
+    }
+  | {
+      status: "invalid"
+      rawEmail: string
+    }
+
 export type ProviderBatch = {
   templateId: string
   recipients: PreparedRecipient[]

@@ -3,6 +3,7 @@ import { performance } from "node:perf_hooks"
 import type {
   CampaignConfig,
   CampaignResult,
+  PreparationResult,
   PreparedRecipient,
   ProviderBatch,
   ProviderBatchResult,
@@ -14,6 +15,8 @@ import {
   type MockHandle,
 } from "../provider/mock-provider.js"
 import { submitBatches } from "../provider/submit-batches.js"
+import { batchRecipients } from "../recipient/batch-recipients.js"
+import { prepareRecipients } from "../recipient/prepare-recipient.js"
 import { readRecipients } from "../recipient/read-recipients.js"
 
 export async function runCampaign(
@@ -37,7 +40,12 @@ export async function runCampaign(
     const providerClient = provider
 
     for await (const { batch, result } of submitBatches(
-      campaignBatches(config),
+      campaignBatches(config, (preparation) => {
+        if (preparation.status === "invalid") {
+          attempted += 1
+          failed += 1
+        }
+      }),
       providerClient,
       {
         maxInFlight: config.maxInFlight,
@@ -75,22 +83,25 @@ export async function* campaignBatches(
     CampaignConfig,
     "inputPath" | "templateId" | "batchSize"
   >,
+  recordPreparation: (result: PreparationResult) => void = () => {},
 ): AsyncIterable<ProviderBatch> {
-  let recipients: PreparedRecipient[] = []
-  for await (const input of readRecipients(config.inputPath)) {
-    recipients.push({
-      email: input.email,
-      resolvedName: input.name?.trim() || "there",
-    })
+  yield* batchRecipients(
+    validRecipients(readRecipients(config.inputPath), recordPreparation),
+    config.batchSize,
+    config.templateId,
+  )
+}
 
-    if (recipients.length === config.batchSize) {
-      yield { templateId: config.templateId, recipients }
-      recipients = []
-    }
-  }
-
-  if (recipients.length > 0) {
-    yield { templateId: config.templateId, recipients }
+async function* validRecipients(
+  inputs: AsyncIterable<{
+    email: string
+    name?: string
+  }>,
+  recordPreparation: (result: PreparationResult) => void,
+): AsyncIterable<PreparedRecipient> {
+  for await (const result of prepareRecipients(inputs)) {
+    recordPreparation(result)
+    if (result.status === "prepared") yield result.recipient
   }
 }
 
