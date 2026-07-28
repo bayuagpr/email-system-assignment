@@ -43,3 +43,4 @@ export type ProviderBatch = {
 export type ProviderBatchResult =
   | { status: "completed"; outcomes: Array<"accepted" | "failed"> }
   | { status: "failed" }
+  | { status: "timed-out" }

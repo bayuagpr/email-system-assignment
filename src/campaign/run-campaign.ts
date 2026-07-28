@@ -5,6 +5,7 @@ import type {
   CampaignResult,
   PreparedRecipient,
   ProviderBatch,
+  ProviderBatchResult,
 } from "../domain/types.js"
 import { HttpProvider } from "../provider/http-provider.js"
 import {
@@ -12,6 +13,7 @@ import {
   stopMock,
   type MockHandle,
 } from "../provider/mock-provider.js"
+import { submitBatches } from "../provider/submit-batches.js"
 import { readRecipients } from "../recipient/read-recipients.js"
 
 export async function runCampaign(
@@ -31,35 +33,21 @@ export async function runCampaign(
       latencyMs: config.providerLatencyMs,
       failureRate: config.failureRate,
     })
-    provider = new HttpProvider(mock.endpoint)
+    provider = new HttpProvider(mock.endpoint, config.maxInFlight)
     const providerClient = provider
 
-    const recordBatch = async (recipients: PreparedRecipient[]) => {
-      const counts = await attemptProviderBatch(
-        providerClient,
-        { templateId: config.templateId, recipients },
-        config.requestTimeoutMs,
-      )
+    for await (const { batch, result } of submitBatches(
+      campaignBatches(config),
+      providerClient,
+      {
+        maxInFlight: config.maxInFlight,
+        timeoutMs: config.requestTimeoutMs,
+      },
+    )) {
+      const counts = countProviderBatch(batch, result)
       attempted += counts.attempted
       accepted += counts.accepted
       failed += counts.failed
-    }
-
-    let recipients: PreparedRecipient[] = []
-    for await (const input of readRecipients(config.inputPath)) {
-      recipients.push({
-        email: input.email,
-        resolvedName: input.name?.trim() || "there",
-      })
-
-      if (recipients.length === config.batchSize) {
-        await recordBatch(recipients)
-        recipients = []
-      }
-    }
-
-    if (recipients.length > 0) {
-      await recordBatch(recipients)
     }
   } finally {
     try {
@@ -82,14 +70,33 @@ export async function runCampaign(
   }
 }
 
-async function attemptProviderBatch(
-  provider: HttpProvider,
+async function* campaignBatches(
+  config: CampaignConfig,
+): AsyncIterable<ProviderBatch> {
+  let recipients: PreparedRecipient[] = []
+  for await (const input of readRecipients(config.inputPath)) {
+    recipients.push({
+      email: input.email,
+      resolvedName: input.name?.trim() || "there",
+    })
+
+    if (recipients.length === config.batchSize) {
+      yield { templateId: config.templateId, recipients }
+      recipients = []
+    }
+  }
+
+  if (recipients.length > 0) {
+    yield { templateId: config.templateId, recipients }
+  }
+}
+
+function countProviderBatch(
   batch: ProviderBatch,
-  timeoutMs: number,
-): Promise<{ attempted: number; accepted: number; failed: number }> {
-  const result = await provider.submitBatch(batch, timeoutMs)
+  result: ProviderBatchResult,
+): { attempted: number; accepted: number; failed: number } {
   const attempted = batch.recipients.length
-  if (result.status === "failed") {
+  if (result.status !== "completed") {
     return { attempted, accepted: 0, failed: attempted }
   }
 

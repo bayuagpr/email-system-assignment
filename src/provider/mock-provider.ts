@@ -5,6 +5,7 @@ import type { ProviderBatch } from "../domain/types.js"
 export type MockHandle = {
   endpoint: string
   server: Server
+  requestCount(): number
 }
 
 export async function startMock(config: {
@@ -12,11 +13,13 @@ export async function startMock(config: {
   latencyMs: number
   failureRate: number
 }): Promise<MockHandle> {
+  let requestCount = 0
   const server = createServer(async (request, response) => {
     if (request.method !== "POST" || request.url !== "/v1/batches") {
       response.writeHead(404).end()
       return
     }
+    requestCount += 1
 
     const chunks: Buffer[] = []
     for await (const chunk of request) {
@@ -70,6 +73,7 @@ export async function startMock(config: {
   return {
     endpoint: `http://127.0.0.1:${address.port}`,
     server,
+    requestCount: () => requestCount,
   }
 }
 

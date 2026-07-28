@@ -27,14 +27,15 @@ describe("run Campaign", () => {
         "email,name",
         "ada@example.com,Ada",
         "grace@example.com,Grace",
+        "margaret@example.com,Margaret",
       ].join("\n"),
     )
 
     const result = await runCampaign({
       inputPath,
       templateId: "promotion-2026",
-      batchSize: 50,
-      maxInFlight: 1,
+      batchSize: 1,
+      maxInFlight: 2,
       requestTimeoutMs: 1_000,
       providerLatencyMs: 0,
       failureRate: 0,
@@ -42,8 +43,8 @@ describe("run Campaign", () => {
     })
 
     expect(result).toEqual({
-      attempted: 2,
-      accepted: 2,
+      attempted: 3,
+      accepted: 3,
       failed: 0,
       elapsedMs: expect.any(Number),
       failurePath,
