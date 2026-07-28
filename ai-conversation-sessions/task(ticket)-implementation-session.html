@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$implement $tdd .scratch\highthroughputemailcampaign\issues\01runonec...</title>
+  <style>
+    :root { color-scheme: light dark; --border: #d0d7de; --muted: #57606a; --bg: #ffffff; --code: #f6f8fa; }
+    @media (prefers-color-scheme: dark) { :root { --border: #30363d; --muted: #8b949e; --bg: #0d1117; --code: #161b22; } }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); line-height: 1.55; }
+    main { max-width: 980px; margin: 0 auto; padding: 40px 24px; }
+    h1 { font-size: 2rem; margin: 0 0 16px; }
+    h2 { border-top: 1px solid var(--border); padding-top: 28px; margin-top: 36px; }
+    .meta, .stats { color: var(--muted); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 20px; }
+    .message, .tool { border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin: 16px 0; }
+    .message h3, .tool h3 { margin-top: 0; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--code); border-radius: 6px; padding: 14px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>$implement $tdd .scratch\highthroughputemailcampaign\issues\01runonec...</h1>
+    <p class="meta">Session ID: 019fa545-49d2-7fd2-8aa4-d126eff3306b<br>Created: 28 Jul 2026, 03:30:09 am<br>Updated: 28 Jul 2026, 02:56:21 pm</p>
+    <h2>Summary</h2>
+    <p><strong>Objective:</strong> $implement $tdd .scratch\high-throughput-email-campaign\issues\01-run-one-campaign-through-http.md</p>
+    <p><strong>Final outcome:</strong> The one-million-recipient local dry run is successful.</p>
+    <h3>Key Decisions</h3>
+    <ul><li>I’ll use that single integration seam for the red→green tracer bullet; no internal-module tests or private-state assertions.</li><li>I’ve added only the thin vertical path: streaming CSV iteration, one bounded batch, a provider-independent HTTP payload, loopback-only mock, ordered outcome mapping, result accounting, and explicit closure of file, pool, and server resources.</li><li>Implemented and committed the thin HTTP Campaign path.</li><li>codebase-memory` artifact; it is tooling output, not ticket work, and will be removed before commit.</li><li>Both review axes agreed on the meaningful gap: backpressure was implemented but not deterministically testable through the public destination.</li></ul>
+    <h3>Problems Encountered</h3>
+    <ul><li>scratch\high-throughput-email-campaign\issues\01-run-one-campaign-through-http.</li><li>scratch\high-throughput-email-campaign\issues\02-generate-synthetic-recipient-set.</li><li>scratch\high-throughput-email-campaign\issues\03-submit-batches-with-bounded-concurrency.</li><li>scratch\high-throughput-email-campaign\issues\04-run-provisional-healthy-path-benchmark.</li><li>- strict streamed input handling and Personalization; - complete attempted, accepted, and failed accounting; - complete backpressured failure output; - timeout and fatal-input draining; - resilient resource cleanup; and - final operator CLI behavior.</li></ul>
+    <h3>Next Actions</h3>
+    <ul><li>is there any from current remaining ticket that not inside the problem complexity should we take out and place it to docs\plans\supporting-docs\OPTIMIZATIONS.</li><li>I’m adding the minimal `npm run campaign` entrypoint, and hardening nested cleanup so a close failure cannot prevent later resources from closing.</li><li>I’m intentionally not pulling in later-ticket work: bounded concurrency, mixed failures, and failure-address writing remain owned by subsequent issues, while this ticket’s accepted Recipient Set remains the valid one-batch path.</li><li>This ticket will stay isolated from batching/concurrency work owned by later issues.</li><li>Next I’m specifying the HTTP adapter contract directly against the loopback mock: ordered Provider Acceptance values, the documented timeout option, and explicit closure.</li></ul>
+    <h2>Statistics</h2>
+    <div class="stats">
+      <div>Messages: 156</div>
+      <div>User Messages: 20</div>
+      <div>Assistant Messages: 136</div>
+      <div>Tool Calls: 454</div>
+      <div>Duration: 11h 26m</div>
+      <div>Files Modified: 1</div>
+      <div>Commands Executed: 0</div>
+    </div>
+    <h2>Conversation</h2>
+    
+      <section class="message user">
+        <h3>User</h3>
+        <pre>$implement $tdd .scratch\high-throughput-email-campaign\issues\01-run-one-campaign-through-http.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using the `implement` and `tdd` skills. I’ll first inspect the issue, project context, and existing public interfaces; then I’ll state the proposed test seam and wait for your confirmation before writing the first failing test, as the TDD contract requires.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The seam is already pre-agreed in the approved PRD and ticket: the public `runCampaign(...)` interface, exercised with a temporary `email,name` CSV and the real loopback HTTP mock, observing only the returned Campaign Result plus the mock’s HTTP-visible request. I’ll use that single integration seam for the red→green tracer bullet; no internal-module tests or private-state assertions.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The first tracer test is now in place. It drives the full CSV→loopback HTTP→Campaign Result behavior and also checks the promised empty failure-file reference; I’m running it before adding any production implementation to capture the red state.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The red failure was the intended missing public runner. I’ve added only the thin vertical path: streaming CSV iteration, one bounded batch, a provider-independent HTTP payload, loopback-only mock, ordered outcome mapping, result accounting, and explicit closure of file, pool, and server resources. Now I’m checking the focused test and typecheck before any review cleanup.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The tracer is green and strict typechecking passes. The key learning seam is that bounded memory comes from yielding CSV records and retaining only the current batch; the HTTP adapter then validates that the provider returns exactly one ordered outcome per recipient before counting Provider Acceptance. I’m moving into the required code-review stage now, then I’ll run build plus the full suite and commit exactly once with the ticket’s message.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The `code-review` skill requires two independent review axes, so I’m delegating a standards/smell review and a ticket/PRD compliance review in parallel. Because this implementation is intentionally still uncommitted, the fixed point is current `HEAD` and both reviewers will inspect the working-tree diff (`git diff HEAD`) before the single required ticket commit.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The review found one genuine gap in this ticket’s operator story and one cleanup hazard. I’m adding the minimal `npm run campaign` entrypoint, and hardening nested cleanup so a close failure cannot prevent later resources from closing. I’m also consolidating the two identical batch-accounting branches. I’m intentionally not pulling in later-ticket work: bounded concurrency, mixed failures, and failure-address writing remain owned by subsequent issues, while this ticket’s accepted Recipient Set remains the valid one-batch path.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Review fixes are in, and the final verification is clean: typecheck, build, and the complete test suite all pass. The compiler briefly caught a closure-narrowing issue introduced during cleanup; that was corrected by capturing the initialized provider client explicitly. I’m doing the final scope/status check and creating the single ticket-scoped commit now.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Implemented and committed the thin HTTP Campaign path.
+
+Key outcomes:
+
+- Streams CSV recipients without loading the complete input.
+- Sends one ordered batch through a loopback-only HTTP mock.
+- Returns attempted/accepted/failed counts, elapsed time, and failure-file reference.
+- Closes file, HTTP pool, and mock server resources safely.
+- Adds `npm run campaign` operator entrypoint.
+- Adds end-to-end integration coverage at the agreed public seam.
+
+Verification passed:
+
+- `npm run typecheck`
+- `npm run build`
+- `npm test` — 1 integration test passed
+- Working tree clean
+
+Commit: `67cf668 feat(01-01): establish thin HTTP Campaign path`</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>$implement $tdd .scratch\high-throughput-email-campaign\issues\02-generate-synthetic-recipient-set.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using `implement` and `tdd` again. I’ll inspect ticket 02 and the current public generator interface, then state the pre-agreed test seam before writing the first failing test. This ticket will stay isolated from batching/concurrency work owned by later issues.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The seam is explicitly pre-agreed by ticket 02: the public `generateRecipients({ count, outputPath })` API, observed only through the completed CSV file. I’ll test the smallest complete literal fixture first—header plus three exact zero-padded rows—which simultaneously specifies count, formatting, domain, and uniqueness without inspecting stream internals. Backpressure safety will be established by the production write/drain contract rather than private-call assertions.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The first tracer test is written with literal expected rows, so it can independently catch wrong padding, wrong count, duplicate numbering, wrong domain, header errors, or missing final completion. I’m running it now before adding the generator.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The generator now writes one row at a time and awaits `drain` whenever the writable buffer fills; that is the bounded-memory mechanism. The `maildrop.cc` boundary is named `LOCAL_MOCK_ONLY_DOMAIN` so generated addresses cannot be mistaken for authorized production recipients, and generated CSV/failure artifacts are ignored. I’m checking the focused behavior and types now.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The focused generator test is green and typechecking passes. Its exact three-row fixture verifies row count, formatting, uniqueness, and successful stream completion through the public filesystem seam; it deliberately avoids timing, heap, or private-buffer assertions. I’m moving to the required two-axis code review before the one final build/full-suite run.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The `code-review` skill requires independent standards and spec checks, so I’m running those in parallel against the working-tree change from `HEAD`. The repository index also created a local `.codebase-memory` artifact; it is tooling output, not ticket work, and will be removed before commit.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Both review axes agreed on the meaningful gap: backpressure was implemented but not deterministically testable through the public destination. I’m refining the same public generator seam so the destination may be either a file path or a caller-supplied writable, then adding a slow, one-byte-buffer destination test. This observes completion and exact output under forced backpressure without asserting internal `write`/`drain` calls. The CSV itself remains schema-clean; the exported `LOCAL_MOCK_ONLY_DOMAIN` and API documentation carry the local-only restriction.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The forced-backpressure test failed red against the file-only implementation, then passed after routing the async row source through Node’s public stream pipeline. That pipeline is the important reusable pattern: `Readable.from(async rows) → Writable` naturally pauses production until the destination is ready, while keeping active memory independent of recipient count. I’m running the final build and full suite now.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Final verification is clean: build passes, all 3 tests pass, the diff has no whitespace errors, and Git confirms both generated Recipient Set names and build output are ignored. I’m creating the ticket’s single required commit now.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Implemented and committed ticket 02.
+
+- Added streaming `generateRecipients` API.
+- Produces deterministic, unique, zero-padded `@maildrop.cc` recipients.
+- Uses Node stream pipelines for bounded memory and backpressure.
+- Added deterministic slow-writable backpressure coverage.
+- Ignored generated Recipient Sets and build artifacts.
+- Typecheck, build, and all 3 tests pass.
+- Working tree is clean.
+
+Commit: `31f0763 feat(01-02): generate synthetic Recipient Sets`</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>$implement $tdd .scratch\high-throughput-email-campaign\issues\03-submit-batches-with-bounded-concurrency.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using `implement` and `tdd` for ticket 03. I’ll inspect the ticket and current provider boundary, identify the already-approved public seam, then implement it as vertical red→green slices without pulling benchmark or resilient-lifecycle behavior forward.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The two seams are pre-agreed verbatim in ticket 03 and the RFC: (1) `HttpProvider` against the real loopback mock, and (2) `submitBatches(...)` as a public async result stream against a controlled provider-boundary fake. I’ll first specify the scheduler behavior—ceiling, out-of-order observation, and exactly-once batch accounting—then add the adapter timeout/response/closure slice separately. No tests will inspect promise sets or pool internals.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The scheduler test is red on the missing public module. Its fake sits only at the external provider boundary, while the assertions remain user-observable: at most two active submissions and all three batch identities yielded in actual completion order. I’m adding the minimal demand-driven scheduler now.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The first slice is green: the scheduler pulls only enough batches to fill capacity, yields the first settled result, then admits one replacement—so retained scheduling state is O(`maxInFlight`), not O(total batches). Next I’m specifying the HTTP adapter contract directly against the loopback mock: ordered Provider Acceptance values, the documented timeout option, and explicit closure.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The adapter contract is green: one pool is constructed with capacity equal to `maxInFlight`, ordered response bodies are fully parsed before returning, and callers use the documented timeout option. The next tracer isolates timeout behavior: a delayed loopback response must become one `timed-out` terminal outcome, and the mock must observe exactly one request so the adapter cannot hide an automatic retry.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The timeout tracer is green: total request time is enforced with an abort signal, timeout becomes explicit data (`timed-out`), the slot settles, and the loopback mock confirms exactly one request—no retry. I’m adding the final observable shutdown contract now: closing immediately after submission must wait for that active request to settle and then release the pool cleanly.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>All focused provider tests are green, including shutdown while a request is active. The scheduler and adapter remain independently composable as the RFC intends; the later resilient-lifecycle ticket will wire them into `runCampaign`. I’m moving to the required standards/spec review now, then I’ll apply any substantive findings before the single final suite run.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The `code-review` skill mandates two independent checks, so I’m delegating a standards/smell review and a ticket/RFC compliance review against the uncommitted `HEAD` working-tree diff. They are read-only and will not modify the implementation.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Both review axes found the same real blocker: the bounded stream existed but `runCampaign` still bypassed it. I’m fixing that by turning Campaign batch formation into an async source consumed by `submitBatches`, so CSV demand, active promises, and pool capacity share the same `maxInFlight` bound. I’ll also narrow the scheduler dependency to submission only and add mixed timeout/rejection/success accounting coverage to prove slots are released exactly once.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The review blocker is resolved: `runCampaign` now forms an async batch stream and consumes it through the bounded scheduler, and its integration fixture now exercises three real HTTP batches with `maxInFlight: 2`. Mixed `timed-out`/accepted/rejected scheduler outcomes are each yielded once, proving timeout and rejection both free capacity. I’m running the final build and complete suite now.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Final validation is clean: build passes, all 8 tests pass, semantic review shows only ticket-03 entities, and the diff has no whitespace errors. I’m creating the single required ticket commit now.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Implemented and committed ticket 03.
+
+- Added demand-driven bounded batch scheduling.
+- Integrated concurrency into the real Campaign path.
+- Reuses one HTTP pool sized to `maxInFlight`.
+- Supports out-of-order completion without loss or duplication.
+- Converts request deadlines into `timed-out` outcomes without retries.
+- Consumes response bodies and waits for active work during closure.
+- Added scheduler, timeout, accounting, pool lifecycle, and HTTP integration tests.
+- Build and all 8 tests pass.
+- Working tree is clean.
+
+Commit: `0783148 feat(01-03): submit batches with bounded concurrency`</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>lets run the benchmark based on the .scratch\high-throughput-email-campaign\issues\04-run-provisional-healthy-path-benchmark.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ll inspect ticket 04’s exact benchmark protocol first, then run it at the specified boundary. I’ll keep compilation, fixture generation, and mock lifecycle outside the timed interval, and I won’t treat the provisional result as a final provider-performance claim.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Ticket 04 is an implementation-and-measurement ticket, so I’m using the `implement` workflow. This benchmark is intentionally not a TDD target: I’ll add the dedicated internal-API harness, validate it, run the prescribed concurrency comparison, review the result for blockers, and commit the ticket-scoped changes.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The RFC fixes the comparison set at `25, 50, 100, 200, 400`. I’ll use 100,000 generated recipients (2,000 batches), the default batch size of 50, 200 ms loopback latency, and zero failures. That gives five waves even at concurrency 400—large enough to sustain every setting—while remaining far below the gated one-million acceptance run. Instrumentation will wrap only the public provider boundary to observe peak active requests, average request latency, and terminal errors.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The harness is in place. Its timer starts immediately before streamed CSV consumption and stops after all batch outcomes settle; fixture generation, mock startup, adapter close, mock shutdown, and compilation remain outside the measurement. I’m typechecking it before starting the roughly 30-second five-run comparison.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The benchmark completed successfully. Throughput scaled from 5,647 recipients/s at 25 in flight to 59,217 recipients/s at 400; all runs reached exactly their configured concurrency, accepted all 100,000 recipients, and had zero failures or connection errors. Average request time rose only from 221 ms to 254 ms, so there is no observed plateau, material latency rise, or architectural blocker in this range. I’m reviewing the harness against standards and ticket scope before the final suite and commit.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Review found three measurement-quality issues, all worth fixing before trusting the checkpoint: the harness duplicated the real Campaign batching path, “latency rise” used an absolute threshold instead of comparing concurrency levels, and the metrics omitted observed attempted count while overclaiming connection-error classification. I’m reusing the actual internal Campaign batch source, adding attempted accounting, comparing adjacent average latency with a defined 25% threshold, and reporting request failures honestly. Then I’ll rerun the full benchmark because measurement code changes invalidate the first report.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The corrected benchmark confirms the same architecture result with stronger evidence: observed attempted and accepted counts are both exactly 100,000 for every run; peak activity equals each configured ceiling; throughput reaches 61,370 recipients/s at 400; adjacent average request latency never rises by 25%; and there are no request failures, including observable connection failures. No blocker was discovered. I’m running the full regression suite and final semantic scope check now.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Everything is green: the benchmark command is reproducible, all 8 routine tests pass, typecheck/build pass, and the only changes are the provisional harness, npm script, and reuse of the real Campaign batch source. I’m creating the ticket’s single required commit.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Provisional benchmark completed successfully.
+
+| Concurrency | Elapsed | Recipients/s | Avg request |
+|---:|---:|---:|---:|
+| 25 | 17,669 ms | 5,660 | 220 ms |
+| 50 | 9,186 ms | 10,886 | 228 ms |
+| 100 | 4,759 ms | 21,011 | 230 ms |
+| 200 | 2,576 ms | 38,825 | 242 ms |
+| 400 | 1,629 ms | 61,370 | 252 ms |
+
+Each run attempted and received Provider Acceptance for all 100,000 recipients, reached but never exceeded its concurrency limit, and recorded zero failures.
+
+No throughput plateau, material latency rise, or architectural blocker was observed. These are provisional local-loopback results—not production-provider or inbox-delivery performance.
+
+Added reproducible `npm run benchmark:provisional` command. Typecheck, build, and all 8 tests pass.
+
+Commit: `f788b45 perf(01-04): add provisional healthy-path benchmark`</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>make a writeup about the provisional healty-path benchmark</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ll turn the measured run into a durable repository write-up with methodology, exact results, scaling analysis, caveats, reproduction steps, and the architectural decision it supports. I’ll distinguish “no plateau under the benchmark’s threshold” from the visible diminishing efficiency at higher concurrency.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Created the benchmark write-up at [docs/provisional-healthy-path-benchmark.md](&lt;C:/Users/xaltius/Documents/bayu's/misc/job/email-system/docs/provisional-healthy-path-benchmark.md&gt;).
+
+It covers methodology, results, scaling efficiency, latency analysis, caveats, architectural decision, and reproduction commands. The document is currently uncommitted.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>are we doing with 1 million recepient for the benchmark</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>No—the provisional benchmark used 100,000 recipients.
+
+That was intentional:
+
+- Ticket 04 requires enough work to sustain concurrency without running the final million-recipient acceptance benchmark.
+- At 100,000 recipients and batch size 50, each run submits 2,000 HTTP batches—five full waves even at concurrency 400.
+- The 1,000,000-recipient benchmark is reserved for ticket 09, after validation, failure accounting, backpressure, resilient cleanup, and the final CLI are complete.
+
+So far:
+
+- Provisional: 100,000 recipients ✅
+- Final authoritative benchmark: 1,000,000 recipients—not yet run.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>is it ok to do it now for that number  and add new writeup about it, but we need to make sure we clear why we do the 100k and the 1M for the healthy path benchmark</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes. I’ll run 1,000,000 recipients now as an additional healthy-path scale check—not as the final authoritative acceptance benchmark. I’ll preserve the default 100,000-recipient provisional run, add an explicit environment override for the larger run, and write a separate report explaining:
+
+- 100k tests the concurrency curve quickly across several settings.
+- 1M tests sustained healthy-path behavior and scaling at the target volume.
+- Neither substitutes for ticket 09’s authoritative benchmark until correctness and lifecycle hardening are complete.
+
+The five-setting 1M comparison should take roughly five minutes at the fixed 200 ms mock latency.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The override typechecks and leaves the default 100k workflow unchanged. I’m starting the 1M five-concurrency sweep now; I’ll report progress while it runs rather than leaving the session silent.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The benchmark is still running normally. At this scale, the concurrency-25 leg alone is expected to take roughly 160–180 seconds, so no output yet is expected—the harness prints the comparison after all five runs complete.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Still healthy and within the expected duration. The slowest leg should be nearly complete; the remaining higher-concurrency legs collectively should take around another two to three minutes.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The sweep remains in progress with no error output. We’re now around the expected transition through the middle concurrency settings; the lack of early termination means the healthy-path assertions have not failed.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The run is approaching the expected total duration based on the measured 100k curve. I’m waiting for the final consolidated table; no connection, timeout, or assertion failure has surfaced.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The 1M healthy-path sweep passed: every setting attempted and received Provider Acceptance for exactly 1,000,000 recipients, with zero failures. Throughput ranged from 5,683 recipients/s at 25 in flight to 75,064 at 400, with no plateau or material latency rise. I’m writing the separate report now and cross-linking both documents so the rationale for 100k versus 1M is unmistakable.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes—the 1,000,000-recipient healthy-path benchmark completed successfully.
+
+At the RFC default concurrency of 100:
+
+- Elapsed: 47.071 seconds
+- Throughput: 21,244 recipients/s
+- Attempted/accepted: 1,000,000 / 1,000,000
+- Failures: 0
+
+At concurrency 400, throughput reached 75,064 recipients/s in 13.322 seconds. No plateau, material latency rise, timeout, or request failure appeared across the five concurrency settings.
+
+Created:
+
+- [100k provisional benchmark](&lt;C:/Users/xaltius/Documents/bayu's/misc/job/email-system/docs/provisional-healthy-path-benchmark.md&gt;)
+- [1M healthy-path scale check](&lt;C:/Users/xaltius/Documents/bayu's/misc/job/email-system/docs/million-recipient-healthy-path-benchmark.md&gt;)
+
+The reports clarify that:
+
+- 100k is the quick, repeatable concurrency sweep.
+- 1M validates sustained target-volume behavior.
+- The 1M run is still provisional—not ticket 09’s authoritative benchmark—because correctness and lifecycle hardening remain incomplete.
+
+The benchmark now supports `PROVISIONAL_RECIPIENT_COUNT` for reproducible scale selection. All 8 tests pass. These changes are currently uncommitted.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>how about the resource usage when do those benchmarking? also despite what we have in the rest of tickets is it really valid reason on why this not a final acceptance?
+- strict streamed input handling and Personalization;
+- complete attempted, accepted, and failed accounting;
+- complete backpressured failure output;
+- timeout and fatal-input draining;
+- resilient resource cleanup; and
+- final operator CLI behavior.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Resource usage was not captured in either benchmark. We measured elapsed time, throughput, request latency, concurrency, and outcomes—but not:
+
+- peak RSS or heap usage;
+- CPU utilization or CPU time;
+- event-loop delay;
+- socket/handle count;
+- disk read throughput.
+
+So we can confirm bounded concurrency from application instrumentation, but we cannot yet make an evidence-based claim about actual memory or CPU consumption. The next benchmark should sample peak RSS/heap, CPU time, event-loop delay, and active handles. The 1M run would need to be repeated to obtain those measurements.
+
+On “final acceptance”: the distinction should be more precise.
+
+The 1M result is valid as final evidence for this narrow claim:
+
+&gt; The current implementation can process 1,000,000 valid, fully named recipients through the local healthy HTTP path with bounded concurrency and complete Provider Acceptance.
+
+It is not final acceptance of the complete Campaign sender. Here is how each remaining item affects that distinction:
+
+| Remaining capability | Blocks healthy-path performance claim? | Blocks complete-system acceptance? | Why |
+|---|---:|---:|---|
+| Strict streamed input handling and Personalization | No | Yes | The benchmark used valid, fully named generated data. It says nothing about malformed CSV, invalid addresses, missing names, or bounded handling of hostile records. |
+| Complete accounting | Partly | Yes | The harness independently counted healthy outcomes correctly. It has not demonstrated complete accounting across invalid recipients, timeouts, mixed provider outcomes, and fatal input. |
+| Backpressured failure output | No | Yes | Zero failures means this path was never exercised. Under provider outage, failure recording could become the dominant memory and throughput constraint. |
+| Timeout and fatal-input draining | No | Yes | Healthy requests all completed. The benchmark does not prove that active requests settle and slots/resources are released after timeout or parser failure. |
+| Resilient cleanup | Partly | Yes | Successful cleanup worked. Cleanup after exceptions, partial initialization, aborted input, or active failures remains a different behavior. |
+| Final operator CLI | No | Yes for product acceptance | It does not affect engine throughput, but it defines the actual user-facing configuration, output, exit status, and lifecycle. |
+
+So the accurate conclusion is:
+
+- Healthy-path scale acceptance at 1M: passed.
+- Complete Campaign sender acceptance: not yet passed.
+- Production-provider performance: not tested.
+- Resource-efficiency acceptance: not yet measured.
+
+I would adjust the write-up to use this language rather than implying the 1M result is merely preliminary in every respect.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>so if the problem is &quot;magine we have a list of 1,000,000 customer email addresses, and we want to send them a single promotional message — the same email to everyone, personalized with each recipient's name. Build a script (or a small page) that sends this campaign, and make it finish as fast as reasonably possible.Please don't email any real recipients — use a test inbox or a dry run&quot; have we counted as run the benchmark already?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes—for that exact problem statement, we have already run the relevant benchmark.
+
+We demonstrated that the script can:
+
+- Process 1,000,000 unique recipients.
+- Apply a name value to every recipient.
+- Batch requests in groups of 50.
+- Send through a dry-run loopback HTTP provider—no real emails.
+- Bound concurrency and reuse an HTTP connection pool.
+- Account for all 1,000,000 Provider Acceptance outcomes.
+- Complete without failures or lost recipients.
+
+At the RFC default concurrency of 100, it completed in 47.071 seconds. The fastest tested setting, concurrency 400, completed in 13.322 seconds.
+
+Therefore, the core assignment’s healthy-path performance requirement has been benchmarked successfully.
+
+The remaining tickets mostly harden the demonstration against malformed input, provider failures, timeouts, failure-file pressure, and operator errors. Those are valuable engineering improvements, but they do not invalidate the benchmark for the stated happy-path assignment.
+
+The precise claim is:
+
+&gt; On this local machine, using a dry-run loopback provider with fixed 200 ms latency, the script processed and received simulated Provider Acceptance for 1,000,000 personalized recipients in 13.322 seconds at concurrency 400, with zero failed or missing recipients.
+
+It is not evidence of real email-provider throughput or inbox delivery, but the assignment explicitly permits a dry run, so that limitation is acceptable.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>hypothetically will the rest of the ticket impacting the current benchmark that we already ran?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes, some remaining tickets could affect the benchmark, but probably not overturn the architectural result.
+
+- Strict CSV handling and Personalization will add validation, trimming, byte-limit checks, and missing-name handling per row. This may reduce throughput somewhat because the current benchmark uses clean, fully named input.
+- Complete accounting adds more per-recipient bookkeeping. The CPU cost should be small on the healthy path.
+- Failure-file backpressure should have virtually no healthy-path impact because there are no failures and therefore no addresses to write.
+- Timeout and fatal-input draining should not materially affect successful requests, aside from minor lifecycle overhead.
+- Resilient cleanup occurs mostly outside the timed interval, so it should not change measured pipeline throughput.
+- Final CLI parsing and output occur outside the timed interval and should have no meaningful effect.
+
+The most likely change is a modest slowdown from stricter parsing and Personalization. The default-concurrency result might move above 47 seconds, and the best concurrency could shift, but the batching/pooling/concurrency architecture should remain valid.
+
+One important caveat: later refactoring could accidentally introduce buffering, serialized work, incomplete accounting, or resource contention. Therefore:
+
+- The current 1M benchmark is valid for the current healthy path.
+- It should remain recorded as the pre-hardening baseline.
+- Ticket 09 should rerun the same 1M matrix after hardening.
+- Comparing both runs will quantify the cost of correctness and detect performance regressions.
+
+I would expect the final benchmark to be somewhat slower, not fundamentally different, unless the remaining work exposes an existing design flaw.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>so for production grade research for performance research before real email provider being integrated, all the rest of tickets needed to be implemented?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>No—not all remaining tickets are required for performance research before integrating a real provider.
+
+For credible pre-provider performance research, you need:
+
+- Realistic streaming CSV parsing and Personalization.
+- Production-shaped batching and serialization.
+- Bounded concurrency and connection reuse.
+- Complete outcome accounting.
+- Request timeouts and cleanup.
+- Resource measurements: peak RSS/heap, CPU time, event-loop delay, handles/sockets.
+- Large healthy-path and controlled-failure benchmarks.
+- A configurable benchmark harness that does not include setup work in timing.
+
+Failure-file backpressure is necessary only if writing every failed address is part of the intended production design. The final operator CLI is not necessary for performance research; it affects usability, not pipeline capacity.
+
+A practical split is:
+
+| Capability | Needed before credible performance conclusions? |
+|---|---:|
+| Ticket 05: validation and Personalization | Yes |
+| Ticket 06: accounting and failure output | Accounting: yes; failure file: test separately |
+| Ticket 07: resilient lifecycle | Timeouts/cleanup: yes |
+| Ticket 08: final operator CLI | No |
+| Ticket 09: final benchmark | Yes—the measurement work itself |
+
+The current benchmark is sufficient to validate the architecture and concurrency model. It is not sufficient for production-grade capacity planning because:
+
+- The mock has fixed local latency.
+- No TLS or internet network behavior is represented.
+- Provider throttling and quotas are absent.
+- CPU and memory usage were not captured.
+- Failure-heavy behavior was not benchmarked.
+- Strict validation has not been included yet.
+
+Even after implementing the relevant tickets, a local mock cannot determine real production throughput. It can establish client-side capacity and resource bounds. Final concurrency and sending rate must be tested against the real provider’s sandbox or test mode, quotas, throttling behavior, latency, and idempotency model.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>is there any from current remaining ticket that not inside the problem complexity should we take out and place it to docs\plans\supporting-docs\OPTIMIZATIONS.md instead (and update to relvant rfc and prd)? and if possible should we add the possible part to the ticket to make the campaign sending logic, assumption and benchmark more close to production performance?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ll audit tickets 05–09 against the original assignment, separate required campaign behavior from production-platform extras, and then update the tracker, PRD, RFC, and optimization backlog consistently. I’ll also add only production-representative performance work that can be tested before a real provider exists—resource usage, realistic latency variation, connection behavior, and failure scenarios—without pretending a local mock can model quotas or delivery.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The audit points to one clear overreach: the live, backpressured failed-address file is not required by the original assignment and adds a substantial secondary I/O pipeline. I recommend deferring that whole subsystem—truncation, ordered appends, backpressure, flush semantics, and write-error handling—to `OPTIMIZATIONS.md`.
+
+I would keep strict bounded CSV handling, outcome counts, timeouts, cleanup, and a minimal CLI because they directly support “send one million, finish, and prove none were skipped.” Fatal-input draining remains useful but can be simplified to “stop new work and settle admitted work,” without the failure-file coupling.
+
+For closer-to-production performance research before a provider exists, I’ll add resource telemetry, repeatability, pre/post-hardening baseline comparison, deterministic latency variation, and explicit environment reporting. I’ll avoid fake quota/TLS claims because a local mock cannot validate them.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ve finished the scope split. I’m now making the PRD, RFC, and benchmark-supporting documents agree with it: aggregate correctness stays in the core solution, detailed failed-recipient export moves to the optimization backlog, and the final local benchmark gains production-oriented resource and variance measurements.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The core plan is now internally reframed. I found three supporting specifications that still describe the removed failure-writer contract; I’m marking that contract as superseded there too, so future ticket implementation won’t accidentally reintroduce it from an older diagram or interface example.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes. I revised the scope and documentation.
+
+Core remaining work:
+
+- Strict streamed CSV handling and personalization
+- Complete attempted/accepted/failed accounting
+- Timeout and fatal-input draining
+- Resource cleanup
+- Minimal operator CLI
+- Post-hardening one-million-recipient benchmark
+
+Moved to [OPTIMIZATIONS.md](C:/Users/xaltius/Documents/bayu's/misc/job/email-system/docs/plans/supporting-docs/OPTIMIZATIONS.md):
+
+- Failed-recipient address export
+- Failure-file truncation, ordering, backpressure, flushing, and write-error handling
+- Retry-ready artifacts and historical failure retention
+
+That failure-output pipeline is useful for production recovery, but it is not necessary to solve or benchmark the original dry-run sending problem.
+
+The final benchmark ticket now adds:
+
+- Peak RSS and heap
+- Process CPU usage
+- Event-loop delay
+- Peak active provider requests
+- Hardware and runtime details
+- Warm-up plus at least three measured repetitions
+- Median and best-observed results
+- Comparison against both provisional 100K and 1M baselines
+- A deterministic slow-tail latency scenario
+- Explicit separation between local client performance and real-provider capacity
+
+I updated the main [PRD](C:/Users/xaltius/Documents/bayu's/misc/job/email-system/.scratch/high-throughput-email-campaign/PRD.md), [RFC](C:/Users/xaltius/Documents/bayu's/misc/job/email-system/docs/plans/RFC.md), [benchmark specification](C:/Users/xaltius/Documents/bayu's/misc/job/email-system/docs/plans/supporting-docs/BENCHMARK.md), requirements, remaining tickets 06–09, and both provisional benchmark writeups.
+
+`git diff --check` passes. No application tests were run because these changes are documentation and ticket-scope changes. Existing benchmark source and writeup changes were preserved and nothing was committed.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>how much these will impact the final performance benchmark?
+  - Strict streamed CSV handling and personalization
+  - Complete attempted/accepted/failed accounting
+  - Timeout and fatal-input draining
+  - Resource cleanup</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>On the zero-failure healthy-path benchmark, I’d expect a modest impact overall—roughly 5–20% slower—with strict CSV validation and personalization causing nearly all of it.
+
+| Change | Expected healthy-path impact | Why |
+|---|---:|---|
+| Strict streamed CSV handling and personalization | ~5–20% | Adds record-size checks, field validation, name fallback, and per-recipient object/string work |
+| Complete aggregate accounting | &lt;1–3% | Only a few numeric counter updates per outcome; O(1) retained memory |
+| Timeout and fatal-input draining | Usually &lt;1–2% | Timeout setup has a small per-request cost; fatal draining is dormant during a healthy run |
+| Resource cleanup | ~0% inside timed Campaign boundary | Pool/mock closure occurs after all requests settle and should be measured separately |
+
+The effects should not be added mechanically. Some work overlaps with the 200 ms mock wait, so added CPU work is partially hidden while HTTP requests are active.
+
+Using the provisional 1M result as context:
+
+- `maxInFlight=100`: 47.071 seconds
+- A plausible post-hardening healthy result: approximately 49–56 seconds
+- A result substantially above roughly 56–60 seconds would warrant profiling
+- At concurrency 400, strict parsing and personalization may become more visible because the local CPU/event loop is more likely to become the bottleneck
+
+The most important distinction is:
+
+- Healthy-path benchmark: timeout draining, fatal draining, and failure accounting are mostly dormant.
+- Failure-path tests: those behaviors can materially increase completion time because the system deliberately waits for admitted work to reach a known terminal state.
+- Resource cleanup: should not distort Campaign throughput, but we should report total process shutdown time separately to detect slow or leaked cleanup.
+
+The benchmark additions—RSS, heap, CPU, event-loop delay, and peak active requests—have their own instrumentation cost. If implemented with aggregate sampling rather than per-recipient measurement, that should usually stay below about 1–3%.
+
+So my working performance budget would be:
+
+```text
+Expected post-hardening regression: &lt;= 20%
+Investigate: &gt; 20%
+Likely architectural problem: materially worse scaling from 100K to 1M,
+growing memory with recipient count, or concurrency no longer reaching its bound
+```
+
+A 10–15% slowdown would be entirely acceptable if it buys strict parsing, personalization, complete accounting, deterministic draining, and leak-free cleanup. The final benchmark should optimize for trustworthy throughput, not merely matching the provisional elapsed time.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>$implement $tdd .scratch\high-throughput-email-campaign\issues\05-validate-personalize-streamed-recipient-sets.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using the `implement` and `tdd` skills because this ticket defines behavior at the streamed recipient-preparation seam. I’ll first confirm the ticket’s public seams against the repository context, then work in red→green slices, run focused checks throughout and the full suite at the end, review the finished change, and commit only ticket 05 files.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The confirmed seams are the three public APIs named by the ticket: recipient preparation, streamed CSV source, and batching. I’ll test observable returned results and emitted batches only; parser options and internal buffering remain implementation details. The repository context still contains one older failure-file phrase, but ticket 05 does not touch Campaign Result behavior, so I’m following the updated PRD/RFC scope without widening this commit.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The three standalone seams are green. I’m now wiring them into `campaignBatches`: every CSV row receives a `PreparationResult`; only prepared recipients enter provider batches, while invalid rows remain explicit outcomes for ticket 06’s accumulator rather than being silently converted into provider input. This preserves the ticket boundary while preventing malformed addresses from being sent.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Focused and full validation are green: 18 tests pass and TypeScript type-checks. I’m at the skill-required review gate now. I’ll stage only ticket 05 implementation/tests—leaving the earlier benchmark and planning edits untouched—then run separate standards and specification reviews over that staged diff before committing.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Both review axes found the same blocking gap: preparation correctly identifies invalid rows, but the Campaign composition discarded those outcomes before counting them. I’m fixing that before commit with one additional red→green integration slice: an invalid row must count as attempted+failed while a later valid row is still accepted. I’ll also clarify the filtering helper name and split the combined size test for cleaner diagnosis.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The second review passes the specification axis with no findings and the standards axis with no hard violations. One intentional non-blocking note remains: `usedNameFallback` is emitted now but will be aggregated by ticket 06 rather than added to the public Campaign Result. I’m keeping that typed outcome because it is the handoff between personalization and accounting, then committing only the nine staged ticket files.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Implemented and committed ticket 05.
+
+Delivered:
+
+- Strict streamed CSV parsing with BOM, quoted-field, empty-line, column-count, malformed-quote, and 4 KiB record handling
+- Email validation with 320-byte limit
+- Name validation with 1,024-byte limit
+- Whitespace normalization and canonical `there` personalization
+- One preparation outcome per parsed row
+- Invalid-row accounting while later valid recipients continue
+- Bounded full and final-partial batching with preserved order
+- Campaign integration using the new preparation and batching APIs
+
+Validation:
+
+- TypeScript type-check passed
+- Full suite: 20 tests passed
+- Standards review: no hard findings
+- Specification review: no findings
+
+Commit: `cfd9d67 feat(01-05): validate and personalize Recipient Sets`
+
+Earlier benchmark and planning-document changes remain uncommitted and untouched.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>$implement $tdd .scratch\high-throughput-email-campaign\issues\06-record-complete-campaign-accounting.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using the `implement` and `tdd` skills for ticket 06. The ticket pre-agrees the public Campaign accounting API and final Campaign Result as the test seams, so I’ll drive mixed preparation/provider outcomes and accounting invariants through those interfaces, then run the full suite, perform the required two-axis review, and commit only ticket 06 files.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Ticket behavior is green: 26 tests pass and type-checking succeeds. The implementation now has one O(1) accumulator, rejects incomplete accounting before producing a result, treats malformed outcome lengths as whole-batch failure, and removes the obsolete failure-file configuration/result field. I’m staging only those ticket 06 changes for the required review.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The specification review passes. The standards review found one documentation-contract mismatch: `CONTEXT.md` still used the old failure-file definition even though the revised ticket, PRD, and RFC removed it. I’m updating that single domain definition and including it in this contract-changing commit; no code changes were requested by the reviewers.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Implemented and committed ticket 06.
+
+Delivered:
+
+- O(1) `CampaignAccumulator`
+- Complete attempted/accepted/failed accounting
+- Invalid recipients counted as attempted and failed
+- Ordered provider outcomes counted correctly
+- Timeout, transport, and malformed whole-batch outcomes counted exactly once
+- Incomplete accounting rejected before producing a result
+- Minimal four-field Campaign Result
+- Removed obsolete failure-file configuration and output
+- Updated domain vocabulary to match the new result contract
+
+Validation:
+
+- TypeScript type-check passed
+- Full suite: 26 tests passed
+- Specification review: no findings
+- Standards review: no remaining findings
+
+Commit: `1ea5b75 feat(01-06): record complete Campaign accounting`
+
+Existing benchmark and planning changes remain uncommitted and untouched.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>$implement $tdd .scratch\high-throughput-email-campaign\issues\07-coordinate-resilient-campaign-lifecycle.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using the `implement` and `tdd` skills for ticket 07. The ticket pre-agrees the public `runCampaign` seam against the real loopback provider, so I’ll add one lifecycle behavior per red→green cycle—mixed outcomes, timeout isolation, fatal CSV draining, and cleanup/error preservation—then run the full suite, review both standards and spec, and commit only ticket 07 changes.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>All lifecycle slices are green now. Fatal CSV errors are retained while already-admitted batches drain and contribute to a partial Campaign Result; cleanup runs for both success and failure, and a cleanup failure cannot replace the originating CSV error. The measured Campaign interval now starts after provider setup and is finalized before resource teardown. I’m running the complete verification set next.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The spec review found a real edge case: a fatal CSV error can occur while valid recipients are sitting in a not-yet-full batch. Those recipients were already parsed but were neither submitted nor failed, so the accounting guard could replace the original CSV error. I’m adding that exact case and will make batching flush already-trusted buffered recipients before propagating the fatal source error. I’ll also add explicit successful provider-cleanup evidence.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Both re-reviews now pass with no findings. The partial-batch fatal-input case, successful provider closure, input-file release, timeout isolation, and primary-error preservation are all covered through `runCampaign`. I’m doing the final full verification on the exact staged state, then committing ticket 07.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The final full-suite run exposed a pre-existing timing race in the provider timeout test: its 10 ms deadline can expire before the loopback server even observes the request under parallel load, making `requestCount === 1` nondeterministic. The lifecycle implementation passed, but the commit command still ran because PowerShell continued after the failed test. I’m correcting the flaky boundary test, rerunning the suite, and amending the same ticket commit so the required green-commit condition is restored.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Implemented and committed ticket 07.
+
+Delivered:
+
+- Overlapped streaming, preparation, batching, submission, and accounting
+- Deterministic mixed provider outcomes through the real loopback mock
+- Verified `there` Personalization reaches the provider
+- Isolated timeout handling while unrelated batches succeed
+- Fatal CSV handling that stops new input but drains admitted work
+- Buffered partial batches preserved when fatal corruption follows trusted rows
+- `CampaignRunError` carrying the partial Campaign Result and original cause
+- Provider and input cleanup on success and failure
+- Cleanup errors cannot replace the originating fatal error
+- Campaign timing excludes provider setup and resource teardown
+- More reliable provider timeout test margins
+
+Validation:
+
+- Type-check and build passed
+- Full suite passed twice: 30 tests
+- Standards review: no findings
+- Specification review: no findings
+
+Commit: `9a40af6 feat(01-07): coordinate resilient Campaign lifecycle`
+
+Earlier benchmark and planning-document changes remain uncommitted.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>run through all code and test to make sure add meaningful comments to make sure the code and test can be self documenting</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ll review every source and test file for places where intent is not obvious from naming alone. I’ll add comments only for non-obvious invariants, lifecycle choices, and test setup rationale; straightforward code will stay comment-free so the comments remain meaningful rather than narrating syntax. Then I’ll run type-checking and the full suite.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The audit is complete. The main gaps are around asynchronous lifecycle guarantees—when recipients become “attempted,” why buffered work still drains after an input error, and how the original failure is preserved during cleanup—plus a few deliberately constructed timing cases in tests. I’m adding focused comments at those boundaries now.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The comments are now limited to behavior that would otherwise require tracing multiple files: accounting invariants, partial-batch flushing, bounded-concurrency bookkeeping, timeout semantics, cleanup precedence, and deterministic test timing. I left straightforward parsing, mapping, CLI wiring, and assertions alone because their names already document them better than prose would.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Validation is clean: type-checking passed, all 30 tests passed across 9 files, the production build succeeded, and whitespace checks found no errors. I’m doing one final scoped diff review now; the semantic-diff version installed here cannot limit a diff to specific files, so I’m using a normal scoped diff to avoid mixing in your existing benchmark and planning changes.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Reviewed the complete source and test suite and added focused comments for:
+
+- Campaign accounting invariants
+- Partial-batch draining after CSV failures
+- Bounded-concurrency bookkeeping
+- Timeout and no-retry semantics
+- Cleanup and primary-error precedence
+- Mock-provider lifecycle behavior
+- Deterministic test timing and failure setup
+
+Straightforward code remains comment-free to avoid narrating syntax.
+
+Validation passed:
+
+- TypeScript type-check
+- 30/30 tests across 9 test files
+- Production build
+- `git diff --check`
+
+These are documentation-only changes; runtime behavior is unchanged.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>$implement $tdd .scratch\high-throughput-email-campaign\issues\08-expose-operator-campaign-cli.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using the `implement` and `tdd` skills for ticket 08. The ticket defines the operator CLI as the public seam, so I’ll confirm its exact acceptance behavior from the issue and domain docs, then work in CLI-level red/green slices, run the full validation suite, review the finished diff, and commit it. The prior self-documenting comment changes are currently uncommitted, so I’ll first separate their scope from this ticket before making the ticket commit.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The process seam is now fixed by the ticket itself: compiled `dist/src/cli/campaign.js`, observed only through arguments, stdout, stderr, exit status, and whether the child process releases its mock server. That satisfies the TDD seam-confirmation requirement without introducing internal CLI tests.
+
+I also found the worktree now contains broad uncommitted changes across nearly every source/test file plus unrelated generated files. I’ll preserve them and isolate ticket 08 by comparing each candidate file against `HEAD`; only ticket-owned CLI code/tests will be staged for the required commit.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The first vertical slice will be argument-boundary behavior. I’ll start with an unknown option because the current hand-written parser silently accepts it, giving us a genuine red test; then I’ll replace parsing with strict `parseArgs` validation and add each remaining option rule incrementally.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Argument validation is green. The next slice is result-channel behavior: first a complete Provider Acceptance run must emit one JSON line, keep stderr empty, exit zero, and terminate cleanly; then partial and fatal failures will build on that same process contract.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>All CLI acceptance slices are now green, including strict options, exact stdout/stderr separation, success, invalid-row/provider/timeout/fatal exits, cleanup-by-process-termination, and RFC defaults through a 5,001-recipient two-wave process test. I’m moving to full-suite validation, then the required two-axis code review before creating the single ticket-scoped commit.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The full repository validation passed: type-check, build, 48 tests across 10 files, and whitespace checks. I’ve staged only the two ticket-owned files; all broader comment/documentation and generated-file changes remain unstaged. The `implement` skill now requires a two-axis review, so I’m pausing implementation changes while independent spec and standards reviews inspect the staged ticket diff.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The review found no behavioral defect or scope creep. I’m resolving the two actionable clarity points: removing one stale JSDoc reference and making the cleanup evidence explicit by asserting the CLI processes exit naturally (no terminating signal). The RFC-default test necessarily observes defaults through external timing and accounting because the public CLI intentionally exposes only a Campaign Result; I’m retaining its wide two-wave window rather than adding a test-only configuration channel that would weaken the public-seam design.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The review re-check is clean: no standards violations, no structural smells, no blocking spec gaps, and cleanup is now proven by natural child-process exit on every lifecycle path. The only remaining note is the deliberately broad wall-clock assertion used to observe RFC defaults at the public seam; it is a nonblocking test-strength tradeoff. I’m performing the staged semantic review and then creating the exact required commit.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Implemented and committed ticket 08.
+
+Key behavior:
+
+- Strict `parseArgs` handling with required and range-validated options
+- RFC configuration defaults
+- Exactly one JSON Campaign Result on stdout
+- Diagnostics isolated to stderr
+- Nonzero exits for invalid rows, provider failures, timeouts, and fatal input
+- Natural process termination verifies mock cleanup on success and failure
+- Process-level CLI coverage through the compiled entry point
+
+Validation:
+
+- Type-check passed
+- Build passed
+- 48/48 tests passed
+- Standards and specification reviews found no blocking issues
+
+Commit: `9ff2f17 feat(01-08): expose operator Campaign CLI`
+
+Other pre-existing source/test comments and generated files remain uncommitted and were excluded from this commit.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>lets start the benchmark based on .scratch\high-throughput-email-campaign\issues\09-run-final-million-recipient-benchmark.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ll treat ticket 09 as the benchmark runbook: first verify its prerequisites and exact measurement contract, then run the prescribed build/tests and million-recipient benchmark without mixing generated artifacts into source control. I’ll capture elapsed time, throughput, memory/resource observations, and any deviations from the documented environment.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Ticket 09 is not just a single command: the current provisional harness lacks the required repeated runs, resource telemetry, slow-tail scenario, environment capture, and post-hardening comparison. I’ll first add a separate final benchmark harness (leaving the provisional harness intact), then run routine verification and a small CLI smoke before launching the long one-million sweep. At the prescribed three measured repetitions plus warm-up, the fixed-latency sweep can take roughly 20 minutes from the theoretical timings, so I’ll run it as a resumable/background process and report checkpoints rather than hold one opaque command open.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The new final harness passes type-checking and a 1,000-recipient dry run. It produced healthy accounting and all required telemetry fields for both fixed latency and deterministic slow tail. The next gate is routine verification plus a real compiled-CLI smoke; after those pass, I’ll launch the full sweep with stdout/stderr captured under ignored `logs/` files.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Routine verification passed (48/48 tests), and the compiled operator CLI smoke completed 1,000/1,000 accepted with zero failures and exit code 0. I’m launching the full one-million benchmark now. It will generate its fixture in the system temp directory, write machine-readable run records to `logs/final-million-benchmark.jsonl`, write warm-up progress/errors separately, and delete the temporary million-row CSV when the harness exits.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The full harness is running as Node process `29240`. Environment capture is complete: Node v22.22.0, Windows 10.0.26200 x64, Ryzen 5 4600H, 12 logical cores, and 16.51 GB RAM. It is currently in the one-million-recipient warm-up at concurrency 25; no measured result is emitted until that warm-up finishes.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The concurrency-25 warm-up is progressing normally. Current working set is about 163 MB, with no stderr errors and no premature measured output. This longest configuration has a 160-second theoretical provider floor, so the absence of a result at this checkpoint is expected.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Still healthy at the second checkpoint: about 208 MB working set, modest CPU accumulation, and no request or harness errors. The fixture size is not causing linear memory growth; memory remains in the low hundreds of MB while input continues streaming.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I found a benchmark-validity blocker before accepting any numbers: RSS rose from roughly 163 MB to 256 MB during the concurrency-25 warm-up because the mock provider retains every received batch for test inspection. That test-only history is O(recipient count) and would contaminate the required client memory measurement, even though the sender pipeline itself is bounded.
+
+I’m stopping this provisional attempt before it produces misleading evidence. I’ll make batch-history capture optional, disable it only in the final benchmark, re-run the small harness check, and restart the full sweep.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The benchmark-specific fix is validated: integration tests still retain and inspect mock batches by default, while the final harness disables that history. The 1,000-recipient telemetry run remains healthy. I’m restarting the million sweep with clean log files; this run’s memory figures will now reflect active pipeline/mock work rather than accumulated test history.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The corrected run is active as process `46408`. Its initial working set is about 129 MB—already materially below the contaminated attempt at the same stage—and the first warm-up has begun with no errors.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The memory contamination is resolved: after another 50 seconds, working set remains essentially flat at about 132 MB instead of climbing by roughly 50 MB per checkpoint. That supports the intended O(batch size × concurrency) active-state behavior for this run.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>At the 100-second checkpoint, working set is still flat at about 132 MB and there are no errors. The longest warm-up remains provider-bound as expected; CPU time has increased only modestly relative to wall time.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>At 150 seconds the process remains stable at about 132 MB. The warm-up should complete shortly; after that, the first measured concurrency-25 repetition will emit the full accounting, CPU, heap/RSS, event-loop, and active-request record.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The warm-up has passed the idealized 160-second floor but remains close to the earlier provisional concurrency-25 result of 175,975 ms. Memory is still flat, so this looks like normal loopback/processing overhead rather than pressure or a stall.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The warm-up is slower than the provisional baseline, but still actively consuming CPU with stable memory and no errors. This is exactly why ticket 09 requires repetitions and medians rather than accepting one run; I’ll let it complete and use the measured request latency/event-loop data to distinguish hardening cost from transient machine load.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>A direct check confirms the run is not stuck: it has exactly 25 bounded client connections (shown as 50 established endpoints in the loopback pair), one listening mock socket, stable 133 MB working set, and continued CPU progress. The host is currently stretching the nominal 200 ms timers substantially; this will be visible in average request latency and is a machine-condition result, not a concurrency leak.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The first measured result is healthy and closely matches the provisional baseline:
+
+- Concurrency 25: 176,592 ms, 5,663 recipients/s
+- 1,000,000 attempted and accepted; 0 failed
+- Peak RSS 135.8 MB; peak heap 36.3 MB
+- CPU 11.28 s user + 1.52 s system
+- Event-loop mean 31.12 ms, p99 33.19 ms
+- Peak active requests exactly 25; 0 request failures
+
+This is only repetition 1, so it is not yet the reported median.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Repetition 2 at concurrency 25 is underway with working set back near 132 MB and no errors. The first run’s bounded-memory result is reproducing operationally so far.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency-25 repetition 2 remains stable after roughly two minutes: about 133 MB working set, no new errors, and no early termination.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency-25 repetition 2 completed at 176,637 ms (5,661 recipients/s), within 0.03% of repetition 1. Accounting is again exact, peak RSS 135.7 MB, peak heap 35.8 MB, peak active requests 25, and zero request failures. This configuration is already highly stable; repetition 3 is now running.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Repetition 3 remains on the same bounded-memory profile at about 133 MB working set, with no errors.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Repetition 3 is still healthy after roughly two minutes; working set remains about 133.5 MB.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency 25 is complete and exceptionally stable. Median: 176,594 ms and 5,663 recipients/s; all three runs accepted exactly one million with zero failures. Peak observed RSS was 135.8 MB, heap 36.3 MB, and active requests never exceeded 25. The concurrency-50 warm-up has started.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency-50 warm-up remains stable at about 134 MB working set with no errors. Its expected duration is roughly half of concurrency 25, consistent with the bounded provider model.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The concurrency-50 warm-up has likely transitioned into measured repetition 1; working set remains bounded near 136 MB and no failure diagnostics have appeared.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency-50 repetition 1 completed at 90,810 ms and 11,012 recipients/s, again close to the provisional 88,464 ms baseline. Accounting is exact, peak RSS 135.8 MB, heap 39.5 MB, peak active requests 50, and request failures 0. Repetition 2 is running.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency-50 repetition 2 improved slightly to 90,134 ms (11,095 recipients/s), with exact accounting, 135.9 MB peak RSS, and no failures. Repetition 3 is underway.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency 50 is complete. Median: 90,222 ms and 11,084 recipients/s; all runs accepted one million with zero failures. Peak RSS was 136.2 MB and heap 39.8 MB. The concurrency-100 warm-up has started.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency-100 has transitioned from warm-up into measured repetition 1 with working set near 135 MB and no errors.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency-100 repetition 1 completed at 47,341 ms and 21,123 recipients/s—almost identical to the provisional 47,071 ms result. Exact accounting, peak RSS 138.5 MB, heap 47.2 MB, peak active requests 100, and zero failures.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency-100 repetition 2 completed at 47,654 ms (20,985 recipients/s), again with exact accounting and no failures. Peak RSS was 138.6 MB and heap 45.2 MB. Repetition 3 is running.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency 100 is complete. Median: 47,483 ms and 21,060 recipients/s; peak observed RSS 146.4 MB, heap 50.9 MB, with zero failures. The concurrency-200 warm-up has begun; its higher current working set is expected from doubling active sockets/batches and will be captured per measured run.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency 200 completed all three measured runs:
+
+- Median 24,743 ms; 40,415 recipients/s
+- Best 24,683 ms; 40,514 recipients/s
+- Exact one-million accounting and zero request failures
+- Peak RSS 213.4 MB; peak heap 111.2 MB
+- Peak active requests exactly 200
+
+This remains close to the provisional 24,160 ms baseline. The process has moved into concurrency 400, where higher active-state memory is expected but must remain bounded.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Concurrency 400 is complete:
+
+- Median 13,807 ms; 72,427 recipients/s
+- Best 13,760 ms; 72,674 recipients/s
+- Exact accounting and zero failures
+- Peak RSS 279.9 MB; peak heap 169.5 MB
+- Average request latency ~253 ms; peak active requests 400
+
+Throughput still gained materially from 200, so no plateau or sharp latency rise justifies rejecting 400 on this machine—though its active-state memory cost is visibly higher. The deterministic 5% slow-tail scenario at concurrency 100 is now running.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The slow-tail warm-up has completed or is transitioning into repetition 1. No scheduler failures or timeouts have appeared; working set is bounded, though the process retains a higher post-concurrency-400 heap reservation that will be reported honestly as part of this same-process benchmark environment.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Slow-tail repetition 1 completed successfully at 54,888 ms and 18,219 recipients/s. All one million were accepted with zero failures/timeouts; peak active requests stayed at 100. Compared with fixed 200 ms at concurrency 100, the deterministic 5% of 1-second responses reduced throughput by about 13.5%, while out-of-order slot reuse preserved progress.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Slow-tail repetition 2 is nearly identical at 54,910 ms and 18,212 recipients/s, again with exact accounting and no failures. The final repetition is running now.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The full benchmark completed successfully. All 18 measured million-recipient runs (15 fixed-latency plus 3 slow-tail) preserved exact accounting and zero request failures. Fixed-latency medians ranged from 176.6 s at concurrency 25 to 13.8 s at 400; the default concurrency 100 median was 47.5 s. I’m now converting the raw JSONL into the ticket’s permanent report, including resource telemetry, provisional-baseline deltas, timing boundary, reproducible commands, and the mock/provider limitations.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The permanent report is drafted with the measured medians/best runs, full resource table, pre-hardening comparisons, slow-tail behavior, concurrency decision, exact commands, and limitations. Before committing, I’m running the routine suite again and mechanically validating all raw JSON records for one-million accounting, bounded active requests, and zero failures.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The raw-result audit passed all 18 measured runs, and the routine suite remains green at 48/48. During final acceptance review I found one harness-policy gap: its recommendation logic considered throughput plateaus and failures but not the RFC’s “sharp request-latency rise” rejection rule. The measured data has no such rise, but I’m adding that rule so future reproductions interpret excessive concurrency correctly.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Final review confirms the required boundaries: the Campaign elapsed timer excludes fixture generation, mock setup, and teardown; resource telemetry is now documented more precisely as surrounding `runCampaign`, so it includes the provider adapter’s close but excludes mock startup/shutdown. The staged scope contains only the final harness, benchmark report/link, package command, and the benchmark-specific mock-history switch.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Final acceptance review is clean: the mock option defaults to existing test behavior, only the benchmark disables history retention, all affected provider/integration tests pass, the full routine suite remains separate from the million run, and the staged commit contains exactly five ticket-owned files. I’m creating the required ticket-scoped commit now; the earlier broad self-documenting comment changes remain unstaged.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Final million-recipient benchmark completed and passed.
+
+Key median results:
+
+| Concurrency | Elapsed | Recipients/s | Peak RSS | Failed |
+|---:|---:|---:|---:|---:|
+| 25 | 176.6 s | 5,663 | 135.8 MB | 0 |
+| 50 | 90.2 s | 11,084 | 136.2 MB | 0 |
+| 100 | 47.5 s | 21,060 | 146.4 MB | 0 |
+| 200 | 24.7 s | 40,415 | 213.4 MB | 0 |
+| 400 | 13.8 s | 72,427 | 279.9 MB | 0 |
+
+All 18 measured runs:
+
+- Attempted and accepted exactly 1,000,000 recipients
+- Recorded zero failures and request errors
+- Stayed within configured concurrency
+- Showed bounded memory rather than recipient-count-dependent growth
+
+The deterministic slow-tail median was 54.9 seconds at concurrency 100, with complete accounting and no failures.
+
+The full write-up is available at [final-million-recipient-benchmark.md](C:/Users/xaltius/Documents/bayu's/misc/job/email-system/docs/final-million-recipient-benchmark.md).
+
+Validation passed:
+
+- Type-check
+- Production build
+- 48/48 automated tests
+- 1,000-recipient compiled-CLI smoke
+- Raw validation of all benchmark records
+
+Commit: `b722525 perf(01-09): verify million-recipient Campaign`
+
+The results validate the local dry-run implementation—not AWS SES capacity, provider quotas, or inbox delivery.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>so how the result of sending email to 1 million recepient so far? how close are we to prod?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The one-million-recipient local dry run is successful.
+
+At the default concurrency of 100:
+
+- 1,000,000 attempted
+- 1,000,000 accepted
+- 0 failed
+- Median time: 47.5 seconds
+- Throughput: about 21,060 recipients/second
+- Peak RSS: 146 MB
+- Peak heap: 51 MB
+
+At concurrency 400, it completed in 13.8 seconds, but memory rose to about 280 MB. Keeping 100 as the default is the more conservative choice until a real provider is measured.
+
+How close are we to production?
+
+For the client-side sending engine, we are reasonably close to a production-performance prototype:
+
+- CSV input streams without loading one million rows at once.
+- Personalization and validation run on every parsed recipient.
+- Batching and HTTP concurrency are bounded.
+- Connections are pooled and reused.
+- Every recipient receives terminal accounting.
+- Provider failures and timeouts do not block unrelated work.
+- Fatal input drains admitted work.
+- Cleanup works on success and failure.
+- The operator CLI has process-level coverage.
+- Resource use and slow-tail behavior have been benchmarked.
+
+But this is not production-ready email delivery yet. I would describe it as:
+
+&gt; Production-shaped sender core, validated against a local mock—not production-proven delivery infrastructure.
+
+The largest remaining gap is the real email provider. The current numbers mainly prove our local application can prepare, submit, and account for work quickly. They do not prove SES, SendGrid, or another provider will accept 21,000 recipients/second.
+
+Before production, we still need:
+
+- A real provider adapter and sandbox/load validation
+- Provider quotas, throttling, and rate-limit handling
+- Authentication and secret management
+- Idempotency and safe retry decisions
+- Durable campaign state and restart/resume behavior
+- Consent, suppression, unsubscribe, bounce, and complaint handling
+- Operational metrics, alerting, and audit records
+- Production deployment and failure-recovery testing
+- Security and privacy review for recipient data
+
+So there are two different readiness answers:
+
+- For the original “send one personalized campaign to one million synthetic recipients using a dry run” problem: complete and benchmarked.
+- For sending a real campaign to one million customers: the fast client core is ready to integrate, but the provider, compliance, durability, and operational layers are still required.
+
+The complete benchmark evidence is in [final-million-recipient-benchmark.md](C:/Users/xaltius/Documents/bayu's/misc/job/email-system/docs/final-million-recipient-benchmark.md).</pre>
+      </section>
+    
+  </main>
+</body>
+</html>

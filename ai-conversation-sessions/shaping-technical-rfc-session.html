@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$radio Imagine we have a list of 1,000,000 customer email addresses,...</title>
+  <style>
+    :root { color-scheme: light dark; --border: #d0d7de; --muted: #57606a; --bg: #ffffff; --code: #f6f8fa; }
+    @media (prefers-color-scheme: dark) { :root { --border: #30363d; --muted: #8b949e; --bg: #0d1117; --code: #161b22; } }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); line-height: 1.55; }
+    main { max-width: 980px; margin: 0 auto; padding: 40px 24px; }
+    h1 { font-size: 2rem; margin: 0 0 16px; }
+    h2 { border-top: 1px solid var(--border); padding-top: 28px; margin-top: 36px; }
+    .meta, .stats { color: var(--muted); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 20px; }
+    .message, .tool { border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin: 16px 0; }
+    .message h3, .tool h3 { margin-top: 0; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--code); border-radius: 6px; padding: 14px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>$radio Imagine we have a list of 1,000,000 customer email addresses,...</h1>
+    <p class="meta">Session ID: 019fa4ec-815f-70c3-9668-14e9b932493f<br>Created: 28 Jul 2026, 01:53:10 am<br>Updated: 28 Jul 2026, 02:52:26 am</p>
+    <h2>Summary</h2>
+    <p><strong>Objective:</strong> $radio Imagine we have a list of 1,000,000 customer email addresses, and we want to send them a single promotional message — the same email to everyone, personalized with each recipient's name.</p>
+    <p><strong>Final outcome:</strong> Plan complete and saved to [2026-07-28-high-throughput-email-campaign-sender.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\docs\plans\2026-07-28-high-throughput-email-campaign-sender.md&gt;).</p>
+    <h3>Key Decisions</h3>
+    <ul><li>RADIO has no durable state yet, so I’m creating only the required status ledger now; I won’t synthesize a letter document until you choose where to begin.</li><li>md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\BRAINSTORM.</li><li>The skill now requires me to load only its R question bank, mark R as `grilling`, and use the existing PRD to avoid reopening decisions that are already clear.</li><li>**Primary user and platform**    Recommended: one technical campaign operator runs a Node.</li><li>No browser page, multi-user access, authentication, or unattended service.</li></ul>
+    <h3>Problems Encountered</h3>
+    <ul><li>make sure the data model complexity is not exceed the problem complexity</li><li>The existing PRD is unusually complete: it already settles most scale, failure, and scope questions.</li><li>- Good-to-have: configurable batch size, concurrency, latency, failure injection, and request timeout.</li><li>- Failure-file I/O is negligible because the healthy benchmark has no failures.</li><li>- Failure writer — records failed addresses with filesystem backpressure.</li></ul>
+    <h3>Next Actions</h3>
+    <ul><li>md`, and assumptions document, then show the status board and the best letter to tackle next.</li><li>Please confirm the remaining four decisions with `all recommended`, or list exceptions: 1.</li><li>All remaining recommendations are now human-confirmed.</li><li>Next is **A — Architecture**.</li><li>For the remaining architecture decisions—components, computation placement, flow control, and shutdown behavior—I still recommend the proposed answers.</li></ul>
+    <h2>Statistics</h2>
+    <div class="stats">
+      <div>Messages: 77</div>
+      <div>User Messages: 26</div>
+      <div>Assistant Messages: 51</div>
+      <div>Tool Calls: 40</div>
+      <div>Duration: 59m 16s</div>
+      <div>Files Modified: 1</div>
+      <div>Commands Executed: 0</div>
+    </div>
+    <h2>Conversation</h2>
+    
+      <section class="message user">
+        <h3>User</h3>
+        <pre>$radio Imagine we have a list of 1,000,000 customer email addresses, and we want to send them a single promotional message — the same email to everyone, personalized with each recipient's name. I need to build a script (or a small page) that sends this campaign, and make it finish as fast as reasonably possible. I already tried to make the .scratch\high-throughput-email-campaign\PRD.md you may use it as context as well as the CONTEXT.md and docs\campaign-sender-assumptions.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using the `radio` skill because this is a scale-sensitive system design. I’ll first orient from the existing RADIO state plus your PRD, `CONTEXT.md`, and assumptions document, then show the status board and the best letter to tackle next.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The existing PRD is unusually complete: it already settles most scale, failure, and scope questions. RADIO has no durable state yet, so I’m creating only the required status ledger now; I won’t synthesize a letter document until you choose where to begin.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>RADIO status:
+
+| Letter | State | Document |
+|---|---|---|
+| R — Requirements | not started | missing |
+| A — Architecture | not started | missing |
+| D — Data model | not started | missing |
+| I — Interface | not started | missing |
+| O — Optimizations | not started | missing |
+
+I created the durable ledger at [BRAINSTORM.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\BRAINSTORM.md&gt;).
+
+I recommend starting with **R — Requirements**. Your PRD already answers most likely questions, but we should confirm the measurable completion target—particularly whether the idealized ~40-second run is a target, expectation, or merely capacity math—before architecture inherits it.
+
+Reply with `R` to start the requirements round, `all` to run the complete RADIO sequence, or another letter to jump there.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>R</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m starting the RADIO Requirements letter. The skill now requires me to load only its R question bank, mark R as `grilling`, and use the existing PRD to avoid reopening decisions that are already clear.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The PRD settles most of R. Please confirm or override these six requirement decisions; reply `all recommended` or list exceptions by number.
+
+1. **Primary user and platform**
+   Recommended: one technical campaign operator runs a Node.js 22 TypeScript CLI locally. No browser page, multi-user access, authentication, or unattended service.
+
+2. **Core use case**
+   Recommended: for one trusted, unique Recipient Set of 1,000,000 customers, attempt one personalized promotional Campaign and produce a Campaign Result after every schedulable batch settles.
+
+3. **Success boundary**
+   Recommended: success means Provider Acceptance, not inbox delivery. Each valid recipient should be attempted once by the sender, but exactly-once delivery is not guaranteed because retries, durable recovery, and provider idempotency are excluded.
+
+4. **Performance target**
+   Recommended: treat approximately **40 seconds as an idealized benchmark expectation**, not an acceptance requirement. The measurable requirement is bounded-memory streaming with configurable batch size and concurrency, plus a benchmark that reports elapsed time. Under the default mock assumptions—50 recipients per batch, 100 requests in flight, 200 ms latency—the theoretical ceiling is 25,000 recipients/second.
+
+5. **Resource and execution constraints**
+   Recommended: memory remains **O(batchSize × maxInFlight)** plus fixed stream buffers, rather than O(number of recipients). Offline use is irrelevant; the sender requires local filesystem access and HTTP access to the bundled mock during a run.
+
+6. **Scope classification**
+   Recommended:
+
+   - Core: CSV streaming, validation, name fallback, batching, bounded concurrency, connection reuse, timeouts, failure continuation, backpressured failure recording, final counts, deterministic exit status, local HTTP mock, and synthetic-recipient generator.
+   - Good-to-have: configurable batch size, concurrency, latency, failure injection, and request timeout. These remain included but are tuning/testing controls rather than defining behavior.
+   - Out of scope: real-provider integration, compliance enforcement, suppression and deduplication, retries, resumability, exactly-once delivery, web UI, database, distributed workers, multiple concurrent Campaigns, and delivery/open/click tracking.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>the reasoning and math behind that performance target ?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The ~40-second figure comes directly from the simulated provider assumptions:
+
+- Recipients: `1,000,000`
+- Batch size: `50`
+- Provider requests required: `1,000,000 / 50 = 20,000`
+- Concurrent requests: `100`
+- Scheduling waves: `20,000 / 100 = 200`
+- Mock latency per wave: `200 ms`
+- Ideal elapsed time: `200 × 200 ms = 40,000 ms = 40 seconds`
+
+Equivalent throughput formula:
+
+```text
+recipient throughput
+= (maxInFlight / averageLatencySeconds) × batchSize
+= (100 / 0.2) × 50
+= 25,000 recipients/second
+```
+
+```text
+campaign duration
+= recipientCount / recipientThroughput
+= 1,000,000 / 25,000
+= 40 seconds
+```
+
+This is a theoretical lower bound for the configured simulation, assuming:
+
+- Every concurrency slot remains occupied.
+- Every request finishes in exactly 200 ms.
+- CSV parsing and local validation sustain at least 25,000 rows/second.
+- Failure-file I/O is negligible because the healthy benchmark has no failures.
+- HTTP serialization, event-loop scheduling, connection setup, mock processing, and final draining add no overhead.
+- The provider does not throttle requests.
+
+A real run should take somewhat longer because the first 100 requests need to be prepared, the last requests must drain, and request latency will vary. For example:
+
+```text
+effective duration ≈ startup + drain + 20,000 / effectiveRequestsPerSecond
+```
+
+At 90% pipeline utilization:
+
+```text
+effective throughput = 25,000 × 0.9 = 22,500 recipients/second
+duration = 1,000,000 / 22,500 ≈ 44.4 seconds
+```
+
+At 80% utilization, it becomes approximately 50 seconds.
+
+The important design point is that concurrency improves throughput only while latency is the bottleneck:
+
+```text
+T(n) = Θ(n / (batchSize × maxInFlight)) provider-latency waves
+       + Θ(n) parsing and personalization work
+```
+
+Every additional recipient requires constant parsing, validation, and personalization work, so total CPU work remains Θ(n). Memory stays bounded at approximately:
+
+```text
+S(n) = O(batchSize × maxInFlight + stream buffers)
+     = O(50 × 100 + fixed buffers)
+     = O(5,000 in-flight recipient records)
+```
+
+Therefore, I recommend wording the requirement as:
+
+&gt; The default local benchmark has a theoretical lower bound of approximately 40 seconds. The implementation should keep the HTTP pipeline saturated and complete close to that bound, with elapsed time reported rather than enforcing 40 seconds as a hard pass/fail threshold.
+
+A hard 40-second requirement would be misleading because it leaves no allowance for ordinary runtime overhead and could encourage benchmarking tricks that weaken correctness.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>ok then, for resource and execution constraint, it is still true of the number of recepient become a lot more than 1 milllion</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes—with one important guardrail. I’m recording your acceptance of the performance framing now, then I’ll clarify which resources remain bounded and which still grow with the Recipient Set.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes. The sender’s working memory remains bounded even if the Recipient Set grows far beyond one million, because it never retains the complete set.
+
+With batch size `B`, concurrency `C`, and fixed stream buffers:
+
+```text
+Working memory = O(B × C + stream buffers)
+```
+
+Using the defaults:
+
+```text
+B × C = 50 × 100 = about 5,000 in-flight recipient records
+```
+
+Going from 1 million to 10 million recipients should therefore increase execution time and input-file size, but not working memory:
+
+| Resource | Growth with recipient count `n` |
+|---|---:|
+| Processing time | O(n) |
+| Provider requests | O(n / B) |
+| Input CSV size | O(n) |
+| Failure file | O(f), where `f` is failures |
+| Working memory | O(B × C), independent of `n` |
+
+At the idealized 25,000 recipients/second:
+
+```text
+1 million   ≈ 40 seconds
+10 million  ≈ 400 seconds ≈ 6m 40s
+100 million ≈ 4,000 seconds ≈ 1h 7m
+```
+
+Two caveats should become explicit requirements:
+
+- Put a maximum size on an individual CSV record and relevant fields. Streaming alone does not protect memory from one malformed, extremely large row.
+- The bounded-memory claim covers the sender process, not provider quotas or operational feasibility. At much larger scales, provider rate limits, daily quotas, campaign interruption risk, and lack of resumability become dominant concerns.
+
+Recommended requirement wording:
+
+&gt; Recipient count must not determine sender working memory. Memory is bounded by configured batch concurrency and fixed stream buffers, assuming each CSV record satisfies a configured maximum size. Execution time and external storage grow linearly with the Recipient Set.
+
+So the design remains technically valid beyond one million, but once campaigns become long-running enough that interruption is probable, durable checkpoints and resumability—currently out of scope—would need reconsideration.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>ok then</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m recording that resource constraint as decided, including the per-record size guardrail. Four scope decisions remain before R can be written.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Please confirm the remaining four decisions with `all recommended`, or list exceptions:
+
+1. One technical campaign operator uses a local Node.js 22 TypeScript CLI; no web page or hosted service.
+2. The core use case is one personalized Campaign attempted across one trusted Recipient Set, followed by a complete Campaign Result.
+3. Completion means Provider Acceptance. Exactly-once delivery and inbox delivery are not promised.
+4. The proposed core, good-to-have, and out-of-scope classifications from the previous round are accepted.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>for the rest use all recommended</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>All remaining recommendations are now human-confirmed. The R completion criterion is met, so I’m moving R from `grilling` to `writing` and producing the standalone requirements document from the recorded decisions.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>R — Requirements is complete.
+
+Created:
+
+- [REQUIREMENTS.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\REQUIREMENTS.md&gt;)
+- Updated [BRAINSTORM.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\BRAINSTORM.md&gt;)
+
+The requirements now distinguish the 40-second theoretical benchmark from a hard target and guarantee bounded memory beyond one million recipients, including maximum CSV record and field sizes.
+
+Next is **A — Architecture**. Reply `A` when ready.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>A</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m starting RADIO Architecture. I’ll load only the A question bank, mark the letter as `grilling`, and frame the first decisions around the requirements we just locked.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Please confirm or override these five architecture decisions. Reply `all recommended` or list exceptions by number.
+
+1. **Owned layer and deployment shape**
+   Recommended: own the complete local CLI process and bundled mock-provider process. Use a modular monolith, not microservices, queues, workers, or a database. The real email provider remains behind an adapter boundary.
+
+2. **Top-level components**
+   Recommended:
+
+   - Campaign CLI — parses options, owns lifecycle, prints the result, and sets the exit status.
+   - Recipient source — streams and parses bounded CSV records.
+   - Recipient preparation — validates email and resolves Personalization.
+   - Batcher — builds ordered provider batches.
+   - Concurrency gate — limits active provider requests and coordinates draining.
+   - Provider adapter — translates provider-independent batches into HTTP requests.
+   - HTTP pool — reuses bounded connections and consumes responses.
+   - Failure writer — records failed addresses with filesystem backpressure.
+   - Campaign accumulator — maintains aggregate counts and elapsed time.
+   - Mock provider — simulates stored-template acceptance, latency, and failures.
+   - Synthetic generator — independently streams test Recipient Sets to CSV.
+
+3. **Pipeline and computation placement**
+   Recommended: parsing, validation, fallback resolution, batching, aggregate counting, and failure classification all occur in the CLI process. The mock/provider decides only whether a submitted batch receives Provider Acceptance. No recipient sorting or global filtering occurs because the Recipient Set is trusted and fixed.
+
+4. **Flow-control ownership**
+   Recommended: use one pull-driven asynchronous pipeline. Backpressure propagates from provider capacity and failure-file writes toward CSV reading. At most `batchSize × maxInFlight`, plus fixed stream buffers, is active. Do not create one promise per batch or recipient.
+
+5. **Failure and shutdown boundaries**
+   Recommended: isolated validation or provider failures become data and do not stop the pipeline. A fatal CSV structural error stops new scheduling, then the lifecycle coordinator waits for active requests, flushes the failure writer, constructs the Campaign Result, shuts down the mock, and exits nonzero. Unexpected infrastructure errors follow the same best-effort drain path.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>despite we kinda do dry run from local clip rpocess with bundled mock provider process, i want the Architecture still shows the expected architecture if using the real provider</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>That changes the diagram’s perspective, not the implementation scope. I’m recording the architecture as provider-independent production shape first, with the bundled mock shown as a local substitute at the same outbound boundary.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Agreed. `ARCHITECTURE.md` will show the expected real-provider topology as the primary design:
+
+```text
+Recipient CSV
+    │
+    ▼
+Campaign CLI pipeline
+    │
+    ▼
+Provider-independent adapter
+    │
+    ▼
+External email provider
+```
+
+The dry-run architecture substitutes only the final dependency:
+
+```text
+Provider-independent adapter
+    │
+    ▼
+Bundled local HTTP mock
+```
+
+This keeps the design honest:
+
+- The real provider is an external failure and throttling domain.
+- Credentials, quotas, network latency, TLS, throttling, and provider-specific response mapping belong at the adapter boundary.
+- The mock exercises batching, serialization, HTTP pooling, timeouts, and response handling through that same boundary.
+- The mock does not claim to reproduce production quotas, internet conditions, or provider delivery behavior.
+- Implementing the real adapter remains out of scope, but replacing the mock should not require redesigning the campaign pipeline.
+
+For the remaining architecture decisions—components, computation placement, flow control, and shutdown behavior—I still recommend the proposed answers. Reply `all recommended` or specify further exceptions.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>what is the rest of questions again?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The remaining four architecture questions are:
+
+1. **Top-level components**
+   Recommended:
+
+   - Campaign CLI — configuration, lifecycle, output, and exit status.
+   - Recipient source — bounded streaming CSV parsing.
+   - Recipient preparation — email validation and name fallback.
+   - Batcher — ordered provider batches.
+   - Concurrency gate — bounded active requests and draining.
+   - Provider adapter — provider-independent batch contract and provider-specific HTTP translation.
+   - HTTP pool — reusable bounded connections and response consumption.
+   - Failure writer — backpressured failed-address output.
+   - Campaign accumulator — counts and elapsed time.
+   - External email provider — real Provider Acceptance boundary.
+   - Local mock provider — development substitute for the external provider.
+   - Synthetic generator — creates large test Recipient Sets.
+
+2. **Pipeline computation placement**
+   Recommended: CSV parsing, validation, name fallback, batching, counting, and failure classification happen in the CLI. The external provider only processes submitted batches and returns acceptance or failure. No sorting, deduplication, or global filtering occurs.
+
+3. **Flow-control ownership**
+   Recommended: a pull-driven asynchronous pipeline propagates backpressure from provider capacity and failure-file writes to CSV reading. Active recipient state remains bounded by approximately `batchSize × maxInFlight` plus fixed buffers. The sender must not create one promise per recipient or per campaign batch.
+
+4. **Failure and shutdown boundaries**
+   Recommended:
+
+   - Validation and provider failures are recorded without stopping unrelated work.
+   - A fatal CSV error stops new scheduling.
+   - Active provider requests are allowed to settle.
+   - Failure output is flushed.
+   - A Campaign Result is constructed.
+   - The local mock is shut down when used.
+   - The CLI exits nonzero.
+   - Unexpected infrastructure failures use the same best-effort drain path.
+
+Reply `all recommended` or list any exceptions by number.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>all recomended</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>All architecture decisions are confirmed. I’m recording the component responsibilities, arrows, computation placement, and failure flow, then writing the architecture with the real provider as the primary topology and the mock as a substitute.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>A — Architecture is complete.
+
+Created [ARCHITECTURE.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\ARCHITECTURE.md&gt;) and updated [BRAINSTORM.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\BRAINSTORM.md&gt;).
+
+The primary diagram shows the real external provider topology, with the bundled mock documented as a development-time substitute through the same adapter boundary.
+
+Next is **D — Data model**. Reply `D` when ready.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>based on prd, requiremtn and architecture so far, is it possible to be faster than 40 seconds?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes—but not with all default benchmark assumptions held constant.
+
+With:
+
+```text
+n = 1,000,000 recipients
+B = 50 recipients/request
+C = 100 concurrent requests
+L = 0.2 seconds/request
+```
+
+the theoretical minimum is:
+
+```text
+T = (n / B / C) × L
+  = (1,000,000 / 50 / 100) × 0.2
+  = 40 seconds
+```
+
+No implementation optimization can beat that latency/concurrency ceiling materially. Faster CSV parsing or cleaner code can only help the implementation approach 40 seconds rather than exceed it.
+
+To finish faster, at least one capacity variable must change:
+
+| Desired time | Required concurrency at 200 ms and batch size 50 |
+|---:|---:|
+| 40 seconds | 100 |
+| 30 seconds | 134 |
+| 20 seconds | 200 |
+| 10 seconds | 400 |
+
+The formula is:
+
+```text
+requiredConcurrency = ceil(n × L / (B × targetSeconds))
+```
+
+Other ways to improve duration:
+
+- **Increase concurrency.** The current CLI already makes `maxInFlight` configurable. This is the most direct route with an SES-style 50-recipient batch limit.
+- **Reduce average provider latency.** At 100 concurrent requests, 150 ms produces an ideal 30 seconds; 100 ms produces 20 seconds.
+- **Use a provider profile with larger batches.** At 100 recipients per request, the same concurrency and latency produce an ideal 20 seconds. This is unavailable if the selected provider caps personalized batches at 50.
+- **Combine improvements.** For example, concurrency 200 with 150 ms latency gives an ideal 15 seconds.
+
+There are hard external constraints:
+
+```text
+required provider acceptance rate = n / targetSeconds
+```
+
+A 20-second target requires Provider Acceptance capacity of 50,000 recipients/second. A 10-second target requires 100,000 recipients/second. The real provider account, network, connection pool, CPU, and provider throttling must all sustain that rate.
+
+So the precise conclusion is:
+
+&gt; The architecture can run faster than 40 seconds because concurrency is configurable, but 40 seconds cannot be beaten under the exact default assumptions of 50 recipients per batch, 100 requests in flight, and 200 ms response latency.
+
+I would benchmark `maxInFlight` values of 100, 200, and 400. Select the lowest concurrency where throughput stops improving or latency, connection errors, or throttling rise materially.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>hypotetically lets say like aws ses can handle those potential desired time options</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>If we assume AWS SES accepts the required rate without throttling, then the architecture can target all those faster options simply by tuning concurrency.
+
+With batch size fixed at 50 and average latency fixed at 200 ms:
+
+| Target | Concurrency | Requests/sec | Recipients/sec |
+|---:|---:|---:|---:|
+| 40 seconds | 100 | 500 | 25,000 |
+| 30 seconds | 134 | ~667 | ~33,333 |
+| 20 seconds | 200 | 1,000 | 50,000 |
+| 10 seconds | 400 | 2,000 | 100,000 |
+
+The 10-second configuration would be:
+
+```text
+20,000 total requests / 400 concurrent = 50 waves
+50 waves × 200 ms = 10 seconds
+```
+
+The architecture does not need to change. Its existing bounded-concurrency model supports this:
+
+```text
+--batch-size 50 --max-in-flight 400
+```
+
+Memory remains bounded:
+
+```text
+50 recipients/request × 400 requests
+= approximately 20,000 active recipient records
+```
+
+That is still independent of whether the Campaign contains 1 million or 100 million recipients.
+
+However, the rest of the local pipeline must also sustain the target. For a 10-second run, it must handle:
+
+- 100,000 CSV records/second;
+- 100,000 validations and personalization operations/second;
+- 2,000 HTTP request serializations/second;
+- 2,000 response classifications/second;
+- enough pooled connections to keep 400 requests active;
+- no meaningful per-recipient logging or healthy-path disk writes.
+
+Those figures are plausible for lightweight Node.js processing, but they must be benchmarked. At high concurrency, the bottleneck may move from provider latency to CSV parsing, JSON serialization, local CPU, connection limits, or the bundled mock itself.
+
+The resulting requirement should remain capacity-based:
+
+&gt; The sender may complete faster than 40 seconds when the provider and local environment support greater concurrency. Concurrency is increased until provider throughput plateaus or local/provider error and latency signals deteriorate.
+
+The timing formula for configuration becomes:
+
+```text
+idealTime = recipientCount × averageLatency
+            / (batchSize × maxInFlight)
+```
+
+And the realistic bound is:
+
+```text
+actualTime ≥ max(
+  provider pipeline time,
+  CSV parsing time,
+  local preparation time,
+  serialization and network time
+)
+```
+
+Under the hypothetical unlimited SES capacity, **10 seconds at concurrency 400 is a valid theoretical target**, though actual completion will be slightly longer due to startup, scheduling, and final-drain overhead.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>your answer need to be record as its very important information</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Agreed. RADIO treats `BRAINSTORM.md` as durable design state, so I’m recording the capacity math there and updating both Requirements and Architecture. This briefly reopens those letters for writing, then returns them to `done`.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Recorded as a decided requirement and architecture constraint in:
+
+- [BRAINSTORM.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\BRAINSTORM.md&gt;)
+- [REQUIREMENTS.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\REQUIREMENTS.md&gt;)
+- [ARCHITECTURE.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\ARCHITECTURE.md&gt;)
+
+The documents now preserve the 40/30/20/10-second capacity table, required request and recipient rates, memory implications, bottleneck equation, and benchmark-based concurrency selection rule.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>D</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m starting RADIO Data Model. I’ll load only the D question bank, mark it as `grilling`, and derive the proposed entities from the settled streaming architecture.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Please confirm or override these five data-model decisions. Reply `all recommended` or list exceptions by number.
+
+1. **Persistent domain inputs**
+   Recommended:
+
+   - `RecipientInput`: `email: string`, `name?: string`, `rowNumber: number`
+   - `CampaignTemplateRef`: `templateId: string`
+   - `CampaignConfig`: input path, template reference, failure path, batch size, maximum in-flight requests, request timeout, and selected provider target
+
+   The CSV owns persistent recipient input. CLI arguments own persistent-for-the-run configuration. Neither is stored in a database.
+
+2. **Ephemeral pipeline entities**
+   Recommended:
+
+   - `PreparedRecipient`: `email: string`, `resolvedName: string`, `sourceRow: number`, `usedNameFallback: boolean`
+   - `ProviderBatch`: `templateId: string`, ordered `recipients: PreparedRecipient[]`
+   - `ActiveBatch`: batch plus request start time and timeout state
+
+   These exist only while flowing through the process. A batch contains at most the configured batch size, and active batches are bounded by concurrency.
+
+3. **Provider outcomes**
+   Recommended:
+
+   - Per-recipient `ProviderOutcome`: `email`, `status: accepted | failed | uncertain`, optional provider code
+   - `ProviderBatchResult`: ordered outcomes aligned with the submitted batch
+   - Timeouts use `uncertain`, because the provider may accept after the client stops waiting; they still contribute to the failed count and failure file.
+
+4. **Campaign accounting and output**
+   Recommended:
+
+   - `CampaignCounters`: attempted, accepted, failed, and name-fallback counts
+   - `CampaignResult`: attempted, accepted, failed, elapsed milliseconds, and failure-file path
+   - Keep fallback count internally because the PRD asks to count it, but omit it from the intentionally minimal final result unless we explicitly revise that contract.
+
+5. **Ownership, storage, and access pattern**
+   Recommended:
+
+   - Recipient Source owns `RecipientInput`.
+   - Recipient Preparation owns `PreparedRecipient`.
+   - Batcher and Concurrency Gate own batch state.
+   - Provider Adapter owns provider outcomes.
+   - Campaign Accumulator owns counters and the final result.
+   - Failure Writer owns the append-only plain-text failure file.
+   - No database, cache, or durable queue.
+   - Each entity is processed or assembled in O(1) per recipient; batch assembly and outcome mapping are O(B) time and O(B) space; total campaign work is O(n), while active memory remains O(B × C).</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>make sure the data model complexity is not exceed the problem complexity</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Agreed. I’m recording proportionality as a hard modeling rule and trimming implementation bookkeeping from the domain model. `ActiveBatch`, a standalone template-reference entity, provider codes, and database-style persistence metadata are unnecessary here.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The reduced model should contain only these necessary shapes:
+
+| Shape | Why it exists |
+|---|---|
+| `CampaignConfig` | Carries operator-provided run settings |
+| `RecipientInput` | Represents one streamed CSV record |
+| `PreparedRecipient` | Carries validated and resolved Personalization |
+| `ProviderBatch` | Crosses the provider-adapter boundary |
+| `ProviderBatchResult` | Maps Provider Acceptance or failure back to the ordered batch |
+| `CampaignCounters` | Maintains constant-size running totals |
+| `CampaignResult` | Produces the required final output |
+
+Explicitly excluded:
+
+- No `Campaign` database record.
+- No customer or recipient table.
+- No durable batch/job entity.
+- No retry or checkpoint state.
+- No standalone Campaign Template entity.
+- No provider-response history.
+- No failure-record object—the failure file contains one email per line.
+- No `ActiveBatch` domain entity; concurrency state is implementation control flow.
+- No timestamps per recipient or batch unless later required.
+
+The complexity remains proportional:
+
+```text
+one recipient transformation: O(1) time and O(1) space
+one batch assembly/result mapping: O(B) time and O(B) space
+complete Campaign: O(n) work
+active memory: O(B × C)
+aggregate counters/result: O(1) space
+```
+
+For the original D questions, this refinement changes only the entity list. The proposed ownership, timeout-as-uncertain semantics, minimal Campaign Result, and absence of a database remain recommended.
+
+Reply `all recommended` to accept the reduced model, or identify any exception.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>but make sure still stay true with .scratch\high-throughput-email-campaign\PRD.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m checking the reduced model directly against every PRD behavior. This adds an important constraint: simplicity may remove speculative state, but it cannot erase timeout ambiguity, mock configuration, synthetic generation, or ordered provider-result mapping.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Checked against the PRD. The reduced model remains valid, with two necessary refinements:
+
+1. Mock and generator configuration must remain represented because they are explicit PRD features.
+2. Provider-facing recipients should not reuse the richer internal recipient shape, because the PRD says the provider receives only `email` and resolved `name`.
+
+The smallest PRD-complete model is:
+
+```ts
+type CampaignConfig = {
+  inputPath: string
+  templateId: string
+  failurePath: string
+  batchSize: number
+  maxInFlight: number
+  requestTimeoutMs: number
+  providerLatencyMs: number
+  failureRate: number
+}
+
+type RecipientInput = {
+  email: string
+  name?: string
+}
+
+type PreparedRecipient = {
+  email: string
+  resolvedName: string
+}
+
+type ProviderBatch = {
+  templateId: string
+  recipients: PreparedRecipient[]
+}
+
+type ProviderOutcome = {
+  email: string
+  status: &quot;accepted&quot; | &quot;failed&quot; | &quot;uncertain&quot;
+}
+
+type ProviderBatchResult = {
+  outcomes: ProviderOutcome[] // same order as submitted recipients
+}
+
+type CampaignCounters = {
+  attempted: number
+  accepted: number
+  failed: number
+  usedNameFallback: number
+}
+
+type CampaignResult = {
+  attempted: number
+  accepted: number
+  failed: number
+  elapsedMs: number
+  failurePath: string
+}
+
+type GeneratorConfig = {
+  count: number
+  outputPath: string
+}
+```
+
+PRD traceability:
+
+- Missing-name fallback is counted when `RecipientInput` becomes `PreparedRecipient`.
+- Invalid input never becomes a `PreparedRecipient`; it increments failure accounting and writes its raw email value to the failure stream.
+- Provider responses remain ordered for input-to-result mapping.
+- A timeout produces `uncertain`, then contributes to `failed` and the failure file.
+- `usedNameFallback` stays internal, matching the PRD’s minimal final Campaign Result.
+- Mock latency and failure injection remain configurable.
+- Synthetic generation retains only the required count and output path.
+- No database, retry state, durable job model, or speculative metadata is introduced.
+
+One semantic point should be explicit in D: `PreparedRecipient` is also the minimal provider recipient payload—it contains only email and resolved name, so no internal metadata leaks across the adapter boundary.
+
+Reply `all recommended` to approve this PRD-aligned minimal model, or name an exception.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>do we need &quot;uncertain&quot;?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Not as a persisted or final per-recipient status.
+
+The PRD requires us to acknowledge that a timed-out request has an uncertain real-world outcome: the provider might accept it after the client stops waiting. But the Campaign Result has only `accepted` and `failed`, and the failure file contains only email addresses.
+
+A cleaner minimal model is:
+
+```ts
+type ProviderBatchResult =
+  | {
+      status: &quot;completed&quot;
+      outcomes: Array&lt;{
+        email: string
+        accepted: boolean
+      }&gt;
+    }
+  | {
+      status: &quot;timed-out&quot;
+    }
+```
+
+When a batch times out:
+
+- The adapter reports `timed-out`.
+- Every recipient in that batch increments `failed`.
+- Every address is written to the failure file.
+- No retry occurs.
+- Documentation states that these are locally failed but remotely uncertain.
+
+Therefore:
+
+- **Yes**, uncertainty is required as a documented execution semantic.
+- **No**, `&quot;uncertain&quot;` is not needed in the per-recipient model, Campaign Result, or failure file.
+
+I recommend removing `ProviderOutcome.status: &quot;uncertain&quot;` and representing timeout once at the batch-attempt boundary. This is simpler and stays true to the PRD.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>remove uncertain, anything that we should remove again?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m recording the removal of per-recipient `uncertain`. I also found three more reductions that preserve every PRD behavior: remove duplicated emails from ordered outcomes, remove configurable failure-path input, and avoid a standalone per-recipient outcome entity.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I recommend three additional removals:
+
+1. **Remove the standalone `ProviderOutcome` entity.**
+   The provider result is aligned by array position with the submitted batch, so repeating each email wastes payload and creates another consistency condition.
+
+   ```ts
+   type ProviderBatchResult =
+     | {
+         status: &quot;completed&quot;
+         outcomes: Array&lt;&quot;accepted&quot; | &quot;failed&quot;&gt;
+       }
+     | {
+         status: &quot;timed-out&quot;
+       }
+   ```
+
+2. **Remove `failurePath` from `CampaignConfig`.**
+   The PRD fixes the output to `failed-recipients.txt` and does not define a CLI option to change it. The resolved path still appears in `CampaignResult`.
+
+3. **Remove provider-target selection from `CampaignConfig`.**
+   The current deliverable always starts the bundled mock. The architecture contains a future real-provider seam, but implementing runtime provider selection is explicitly out of scope.
+
+I would retain the rest:
+
+```ts
+type CampaignConfig = {
+  inputPath: string
+  templateId: string
+  batchSize: number
+  maxInFlight: number
+  requestTimeoutMs: number
+  providerLatencyMs: number
+  failureRate: number
+}
+
+type RecipientInput = {
+  email: string
+  name?: string
+}
+
+type PreparedRecipient = {
+  email: string
+  resolvedName: string
+}
+
+type ProviderBatch = {
+  templateId: string
+  recipients: PreparedRecipient[]
+}
+
+type ProviderBatchResult =
+  | {
+      status: &quot;completed&quot;
+      outcomes: Array&lt;&quot;accepted&quot; | &quot;failed&quot;&gt;
+    }
+  | {
+      status: &quot;timed-out&quot;
+    }
+
+type CampaignAccumulatorState = {
+  attempted: number
+  accepted: number
+  failed: number
+  usedNameFallback: number
+}
+
+type CampaignResult = {
+  attempted: number
+  accepted: number
+  failed: number
+  elapsedMs: number
+  failurePath: string
+}
+
+type GeneratorConfig = {
+  count: number
+  outputPath: string
+}
+```
+
+I would not reduce it further: every remaining shape either crosses a component boundary, produces required output, or supports an explicit PRD behavior.
+
+Reply `all recommended` to approve these removals, or identify an exception.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>all recomended</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The minimal PRD-aligned model is approved. I’m recording its exact fields, ownership, origin/persistence classification, and access bounds, then writing `DATA-MODEL.md`.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>D — Data Model is complete.
+
+Created [DATA-MODEL.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\DATA-MODEL.md&gt;) and updated [BRAINSTORM.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\BRAINSTORM.md&gt;).
+
+The final model stays PRD-complete while excluding speculative persistence, duplicated provider fields, and per-recipient uncertainty state.
+
+Next is **I — Interface**. Reply `I` when ready.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>I</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m starting RADIO Interface. I’ll load only the I question bank, mark it as `grilling`, and propose the smallest contracts needed between the CLI pipeline, provider adapter, local mock, and operator.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Please confirm or override these five interface decisions. Reply `all recommended` or list exceptions by number.
+
+1. **Operator-facing CLI**
+
+   Recommended:
+
+   ```text
+   npm run campaign -- --input &lt;csv&gt; --template &lt;id&gt;
+     [--batch-size &lt;n&gt;]
+     [--max-in-flight &lt;n&gt;]
+     [--request-timeout-ms &lt;n&gt;]
+     [--provider-latency-ms &lt;n&gt;]
+     [--failure-rate &lt;0..1&gt;]
+   ```
+
+   The command starts the local mock, runs one Campaign, prints one machine-readable JSON `CampaignResult`, shuts down the mock, and exits `0` only for complete success; otherwise `1`.
+
+   ```text
+   npm run generate-recipients -- --count &lt;n&gt; --output &lt;csv&gt;
+   ```
+
+2. **Internal streaming boundaries**
+
+   Recommended named TypeScript interfaces:
+
+   ```ts
+   readRecipients(inputPath): AsyncIterable&lt;RecipientInput&gt;
+   prepareRecipient(input): PreparationResult
+   batchRecipients(recipients, batchSize): AsyncIterable&lt;ProviderBatch&gt;
+   submitBatches(batches, maxInFlight): AsyncIterable&lt;ProviderBatchResult&gt;
+   ```
+
+   `PreparationResult` is either a prepared recipient or a local validation failure. Async iteration provides pull-based flow control without queues or pagination.
+
+3. **Provider-adapter contract**
+
+   Recommended:
+
+   ```ts
+   submitBatch(
+     batch: ProviderBatch,
+     options: { timeoutMs: number }
+   ): Promise&lt;ProviderBatchResult&gt;
+   ```
+
+   The adapter is the only component aware of provider-specific transport, authentication, request encoding, and response mapping. The current mock adapter uses HTTP; a future real adapter implements the same contract.
+
+4. **Mock HTTP contract and errors**
+
+   Recommended:
+
+   ```http
+   POST /v1/batches
+   Content-Type: application/json
+   ```
+
+   ```json
+   {
+     &quot;templateId&quot;: &quot;promotion-2026&quot;,
+     &quot;recipients&quot;: [
+       { &quot;email&quot;: &quot;a@example.com&quot;, &quot;resolvedName&quot;: &quot;A&quot; }
+     ]
+   }
+   ```
+
+   Successful HTTP responses return an ordered `outcomes` array containing `&quot;accepted&quot;` or `&quot;failed&quot;`. A non-2xx response fails the whole batch. A client timeout produces the batch-level `timed-out` result. Malformed requests receive `400`; unknown templates receive `404`; injected provider failures use `503`.
+
+5. **Output, pagination, authentication, and costs**
+
+   Recommended:
+
+   - `CampaignResult` JSON is the only stdout payload; diagnostics go to stderr.
+   - Failed addresses stream to `failed-recipients.txt`, one email per line.
+   - No pagination: recipient and batch boundaries use asynchronous streams.
+   - No authentication for the loopback-only mock. A future real adapter owns credentials without changing pipeline interfaces.
+   - Each preparation call costs O(1); each batch request and response costs O(B) time and space; at most C calls are active, giving O(B × C) active interface payload memory.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>all recomended</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>All interface recommendations are confirmed. I’m recording every architecture boundary—including accumulation, failure writing, mock lifecycle, and generation—then writing the complete contracts with transport, error, and complexity conventions.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I — Interface is complete.
+
+Created [INTERFACE.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\INTERFACE.md&gt;) and updated [BRAINSTORM.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\BRAINSTORM.md&gt;).
+
+It now defines every architecture boundary, including CLI commands, streaming functions, provider adapter, mock HTTP endpoint, failure backpressure, lifecycle coordination, error conventions, and complexity bounds.
+
+Next is **O — Optimizations**. Reply `O` when ready.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>O</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m starting RADIO Optimizations, the main scale and failure-mode deep dive. I’ll load only the O question bank, mark it as `grilling`, and focus on optimizations that materially affect this one-million-recipient pipeline.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Please confirm or override these six optimization decisions. Reply `all recommended` or list exceptions by number.
+
+1. **Deep-dive priorities**
+   Recommended: optimize only the system’s defining concerns:
+
+   - provider-bound throughput;
+   - bounded-memory backpressure;
+   - HTTP connection reuse;
+   - benchmark validity;
+   - failure isolation and deterministic draining.
+
+   Exclude databases, sharding, caching, Kubernetes, UI optimization, SEO, and generic observability because none traces to a requirement.
+
+2. **Timed benchmark boundary**
+   Recommended:
+
+   - Exclude TypeScript compilation, mock startup, input generation, and failure-file initialization.
+   - Start timing immediately before the first CSV read.
+   - Include parsing, validation, Personalization, batching, provider waiting, outcome accounting, and failure-file backpressure.
+   - Stop only after input ends, active provider requests settle, and the failure writer flushes.
+   - Exclude mock shutdown.
+   - Report actual elapsed time and derived recipients/second.
+
+3. **Concurrency tuning**
+   Recommended: benchmark `maxInFlight` at `25, 50, 100, 200, 400`, while keeping input, batch size, mock latency, and machine constant. Select the lowest value before:
+
+   - throughput improves by less than 5%;
+   - median or tail latency rises materially;
+   - connection errors appear;
+   - event-loop delay becomes material; or
+   - a real provider throttles.
+
+   Never make “maximum possible concurrency” the objective.
+
+4. **Connection strategy**
+   Recommended: use one reusable keep-alive HTTP pool per provider adapter. Bound pool connections at or below `maxInFlight`, consume every response body, and avoid assuming HTTP pipelining. A future real adapter may use provider-supported HTTP/2 or an official SDK internally without changing the pipeline contract.
+
+5. **Input and memory guardrails**
+   Recommended defaults:
+
+   - maximum CSV record: 4 KiB;
+   - maximum email field: 320 bytes;
+   - maximum name field: 1 KiB;
+   - batch size: 50;
+   - maximum in-flight requests: 100 by default.
+
+   Reject oversized rows locally and continue only when the parser still knows the next record boundary. These limits make the O(B × C) memory claim meaningful.
+
+6. **Failure domains and accepted limitations**
+   Recommended:
+
+   - Recoverable row validation failure → record and continue.
+   - Fatal CSV structure/read failure → stop scheduling and drain active work.
+   - Provider non-2xx or malformed response → fail that batch and continue.
+   - Provider timeout → locally fail the batch, document remote uncertainty, no retry.
+   - Failure-file backpressure → slow upstream rather than drop records.
+   - Failure-file write failure or disk full → fatal, because complete failure accounting cannot be preserved.
+   - Mock crash or unexpected transport failure → fail affected work and exit nonzero after best-effort drain.
+   - Process or machine crash → Campaign is not resumable; accepted because durable recovery is out of scope.
+   - Real provider outage/throttling → external single point of failure; accepted for one-provider scope, with adapter replacement as the exit path.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>optimization is something that can be done later (assessing more scale) but some of them i think can be done now like number 2 and 3 as its to me looks like stuff that can confirming the result based on the problem complexity, can you define which one actually should be done now and later (optimization based on scale or real email adapter))</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes. The key distinction is between optimizations required to make the current result valid and optimizations justified only by future evidence. I’m recording that split; it also prevents the O letter from quietly expanding this focused demonstration into production infrastructure.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The right split is:
+
+| Optimization | Do now? | Reason |
+|---|---:|---|
+| Precise benchmark timing boundary | Yes | Without it, the reported result is not comparable or meaningful |
+| Default one-million-recipient benchmark | Yes | Directly validates the stated problem |
+| Manual concurrency comparison | Yes | Confirms whether 100 is sensible and whether faster configurations are possible |
+| Streaming CSV | Yes | Required to prevent O(n) memory |
+| Bounded concurrency | Yes | Required for both throughput and bounded resources |
+| HTTP connection reuse | Yes | Already a core PRD requirement; repeated connection setup would invalidate the throughput design |
+| Response-body consumption | Yes | Required for correct connection reuse |
+| Failure-writer backpressure | Yes | Required to preserve bounded memory during failures |
+| Request timeout and deterministic drain | Yes | Required to guarantee Campaign completion |
+| Record and field-size limits | Yes | Required to make the bounded-memory claim true |
+| Automatic concurrency calibration | Later | Explicitly outside the PRD; manual benchmarking is sufficient now |
+| Real-provider rate limiting | Later | Requires actual quota and throttling evidence |
+| Adaptive throttling control | Later | Cannot be designed responsibly using the mock |
+| Provider-specific SDK or HTTP/2 tuning | Later | Belongs inside the future real adapter |
+| Retries and exponential backoff | Later | Requires idempotency and duplicate-delivery policy |
+| Durable checkpoints and resumability | Later | Justified when Campaign duration or interruption risk becomes significant |
+| Multiple processes or distributed workers | Later | Needed only if one process becomes a measured bottleneck |
+| Database or durable queue | Later | Required only by resumability, multi-Campaign operation, or distributed execution |
+| Multiple provider failover | Later | Requires business requirements for availability, cost, and template portability |
+| Detailed latency telemetry | Later | Explicitly outside the current minimal Campaign Result |
+| Automatic horizontal scaling | Later | No evidence that the current local process cannot meet the target |
+
+For the six earlier questions:
+
+- **#2 Benchmark boundary:** do now.
+- **#3 Concurrency tuning:** split:
+  - Now: manually benchmark `25, 50, 100, 200, 400` and compare total elapsed time and throughput.
+  - Later: automatic tuning and real-provider throttle/latency calibration.
+- **#4 Connection strategy:** basic pool reuse now; provider-specific SDK, HTTP/2, and transport tuning later.
+- **#5 Memory guardrails:** do now because they are correctness constraints, not optional performance polish.
+- **#6 Failure handling:** implement the PRD-required cases now; add retries, resumability, redundancy, and failover later.
+- **#1 Scope discipline:** document now; it prevents speculative work.
+
+One adjustment to my earlier #3 recommendation: detailed median/tail latency and event-loop telemetry should not be added now because the PRD explicitly excludes percentile reporting and production telemetry. The current experiment should use elapsed time, recipient throughput, error count, and observable connection failures. Richer signals belong with the real adapter.
+
+Recommended O policy:
+
+&gt; Implement now only what proves correct bounded high-throughput behavior for one million recipients. Defer optimizations whose value depends on real-provider behavior, longer Campaigns, multiple Campaigns, or measured single-process limits.
+
+Reply `all recommended` to accept this now/later split, or identify an exception.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>for the one that need to be done now, cannot be placed in optimization.md so find a place to write them down</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Agreed. “Required now” work is part of the baseline design and validation contract, not optional optimization. I’m moving the benchmark protocol into a dedicated `BENCHMARK.md`; correctness constraints remain in Requirements, component mechanisms in Architecture, and callable contracts in Interface. `OPTIMIZATIONS.md` will contain only evidence-triggered later work.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The “do now” work is now recorded outside the optimization document:
+
+- Benchmark protocol and tuning experiment: [BENCHMARK.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\BENCHMARK.md&gt;)
+- Baseline behavior and bounds: [REQUIREMENTS.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\REQUIREMENTS.md&gt;)
+- Streaming, pooling, backpressure, timeout, and draining: [ARCHITECTURE.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\ARCHITECTURE.md&gt;)
+- Callable and transport contracts: [INTERFACE.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\INTERFACE.md&gt;)
+
+`OPTIMIZATIONS.md` will be reserved for later work, triggered by evidence such as:
+
+- a real provider’s quotas, throttling, latency, or SDK behavior;
+- campaigns becoming long enough to require resumability;
+- measured single-process CPU or parsing saturation;
+- multiple simultaneous Campaigns;
+- business requirements for retries, idempotency, or provider failover.
+
+O remains in `grilling` until we settle those later optimization triggers and trade-offs.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>so can we write the optimizations.md now ?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes. Your instruction to separate baseline work gives enough context to finish O without another grill round. I’ll record the remaining later-only recommendations as assumptions, then write `OPTIMIZATIONS.md` with explicit triggers, trade-offs, failure domains, and evidence requirements.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>O — Optimizations is complete.
+
+Created [OPTIMIZATIONS.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\OPTIMIZATIONS.md&gt;) and updated [BRAINSTORM.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\BRAINSTORM.md&gt;).
+
+It contains only later, evidence-triggered work: real-provider rate control, durable recovery, scale-out, external failure storage, production telemetry, and provider redundancy. Baseline implementation and benchmark requirements remain outside it.
+
+All RADIO letters are now complete:
+
+- [REQUIREMENTS.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\REQUIREMENTS.md&gt;)
+- [ARCHITECTURE.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\ARCHITECTURE.md&gt;)
+- [DATA-MODEL.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\DATA-MODEL.md&gt;)
+- [INTERFACE.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\INTERFACE.md&gt;)
+- [OPTIMIZATIONS.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\OPTIMIZATIONS.md&gt;)
+- [BENCHMARK.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\BENCHMARK.md&gt;)</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>$writing-plans make senior+ level technical rfc based on   - REQUIREMENTS.md
+  - ARCHITECTURE.md
+  - DATA-MODEL.md
+  - INTERFACE.md
+  - OPTIMIZATIONS.md
+  - BENCHMARK.md
+and the .scratch\high-throughput-email-campaign\PRD.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using the writing-plans skill to create the implementation plan. I’ll shape it as a senior-level technical RFC with an execution-ready task plan, grounded in the seven design artifacts and the actual repository layout.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The repository is documentation-only and is not yet a Git repository, so the skill’s dedicated-worktree and commit steps cannot run today. I’ll preserve those as explicit setup prerequisites in the RFC rather than pretending version-control operations are available. Next I’m consolidating the source decisions and validating the small dependency choices needed for an executable plan.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The RFC will make one important semantic invariant explicit: every successfully parsed CSV row increments `attempted`, including locally invalid rows, so `attempted = accepted + failed`; a structurally unparseable row is not counted because no trustworthy recipient record exists. I’m also keeping the final fallback count internal, consistent with the settled minimal Campaign Result.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The RFC and implementation plan are written. I’m doing a final structural check now: required skill header, source traceability, exact file paths, TDD steps, benchmark math, and the repository/worktree prerequisite.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Plan complete and saved to [2026-07-28-high-throughput-email-campaign-sender.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\docs\plans\2026-07-28-high-throughput-email-campaign-sender.md&gt;).
+
+It combines a senior-level technical RFC with an executable TDD plan, atomic commits, capacity math, failure semantics, benchmark protocol, security boundaries, and deferred optimization triggers.
+
+The directory is not currently a Git repository, so the plan includes repository and dedicated-worktree setup as prerequisites.
+
+Two execution options:
+
+1. **Subagent-Driven (this session)** — dispatch a fresh implementation agent per task and review between tasks.
+2. **Parallel Session (separate)** — open a new session in the dedicated worktree using `executing-plans`, with checkpoints.
+
+Which approach?</pre>
+      </section>
+    
+  </main>
+</body>
+</html>

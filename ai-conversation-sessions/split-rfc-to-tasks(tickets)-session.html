@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>lets make $totickets based on .scratch\highthroughputemailcampaign\PR...</title>
+  <style>
+    :root { color-scheme: light dark; --border: #d0d7de; --muted: #57606a; --bg: #ffffff; --code: #f6f8fa; }
+    @media (prefers-color-scheme: dark) { :root { --border: #30363d; --muted: #8b949e; --bg: #0d1117; --code: #161b22; } }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); line-height: 1.55; }
+    main { max-width: 980px; margin: 0 auto; padding: 40px 24px; }
+    h1 { font-size: 2rem; margin: 0 0 16px; }
+    h2 { border-top: 1px solid var(--border); padding-top: 28px; margin-top: 36px; }
+    .meta, .stats { color: var(--muted); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 20px; }
+    .message, .tool { border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin: 16px 0; }
+    .message h3, .tool h3 { margin-top: 0; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--code); border-radius: 6px; padding: 14px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>lets make $totickets based on .scratch\highthroughputemailcampaign\PR...</h1>
+    <p class="meta">Session ID: 019fa524-7cbd-75d3-9384-741f2b35d16d<br>Created: 28 Jul 2026, 02:54:19 am<br>Updated: 28 Jul 2026, 03:28:19 am</p>
+    <h2>Summary</h2>
+    <p><strong>Objective:</strong> lets make $to-tickets based on .scratch\high-throughput-email-campaign\PRD.md and docs\plans\RFC.md</p>
+    <p><strong>Final outcome:</strong> Updated all nine tickets with: - An explicit `## Commit` section.</p>
+    <h3>Key Decisions</h3>
+    <ul><li>This preserves two useful frontier branches after ticket 1: input/accounting work (`2 → 3`) and concurrency work (`4`) can proceed independently before converging at ticket 5.</li><li>scratch/high-throughput-email-campaign/issues](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\.</li><li>md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\.</li><li>md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\docs\plans\RFC.</li><li>md&gt;) - [Issue tickets](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\.</li></ul>
+    <h3>Problems Encountered</h3>
+    <ul><li>$c-level-skills:cto-advisor the solution from the problem complexity is basically send to 1 million recepient fast and benchmark it, i wanna know should we prioritize 6 and 7 first before 2 until 5?</li><li>**Run one Campaign through the real HTTP seam**    - **Blocked by:** None    - **What it delivers:** A bootstrapped Node.</li><li>**Expose the operator CLI and synthetic Recipient Set generator**    - **Blocked by:** 5    - **What it delivers:** Operators get validated CLI options with RFC defaults and exactly one JSON Campaign Result, plus an O(1)-memory generator for unique `@maildrop.</li><li>Once you approve, I’ll publish the issue files under `.</li><li>scratch/high-throughput-email-campaign/issues/` with `ready-for-agent` status.</li></ul>
+    <h3>Next Actions</h3>
+    <ul><li>The documents define the provisional benchmark and say the operator CLI comes later, but they do not specify: - A dedicated internal benchmark harness.</li></ul>
+    <h2>Statistics</h2>
+    <div class="stats">
+      <div>Messages: 39</div>
+      <div>User Messages: 13</div>
+      <div>Assistant Messages: 26</div>
+      <div>Tool Calls: 31</div>
+      <div>Duration: 34m 0s</div>
+      <div>Files Modified: 1</div>
+      <div>Commands Executed: 0</div>
+    </div>
+    <h2>Conversation</h2>
+    
+      <section class="message user">
+        <h3>User</h3>
+        <pre>lets make $to-tickets based on .scratch\high-throughput-email-campaign\PRD.md and docs\plans\RFC.md</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using the `to-tickets` skill you named. I’ll read both source documents, the local tracker conventions, and the relevant domain/ADR context, then propose the dependency-ordered ticket breakdown for your approval before writing anything.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The tracker is local Markdown under the feature directory, and the domain vocabulary is explicit (`Campaign`, `Recipient Set`, `Provider Acceptance`, and `Campaign Result`). The repository is not indexed yet, so I’m indexing it now and separating the PRD/RFC into manageable sections to avoid losing details from the long documents.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Proposed tracer-bullet breakdown:
+
+1. **Run one Campaign through the real HTTP seam**
+   - **Blocked by:** None
+   - **What it delivers:** A bootstrapped Node.js 22 TypeScript CLI can stream a small valid Recipient Set, submit one batch to the loopback mock provider through a reusable HTTP adapter, and print a correct successful Campaign Result. This establishes the thinnest complete path and its integration-test seam.
+
+2. **Validate and personalize streamed Recipient Sets**
+   - **Blocked by:** 1
+   - **What it delivers:** Strict streaming CSV handles quoted fields and BOMs, applies `there` Personalization for missing names, rejects malformed addresses without stopping valid recipients, creates final partial batches, and terminates safely on unrecoverable CSV corruption.
+
+3. **Record complete failure and Provider Acceptance accounting**
+   - **Blocked by:** 2
+   - **What it delivers:** Invalid recipients and provider-rejected recipients appear in a live, backpressured failure file while the Campaign Result maintains `attempted = accepted + failed`; output is flushed before the result returns.
+
+4. **Submit batches with bounded concurrency and connection reuse**
+   - **Blocked by:** 1
+   - **What it delivers:** Multiple batches run concurrently and may finish out of order while remaining capped by `maxInFlight`; HTTP connections are reused, response bodies are consumed, timeouts fail only their affected batches, and unrelated work continues without retries.
+
+5. **Coordinate the resilient Campaign lifecycle**
+   - **Blocked by:** 3, 4
+   - **What it delivers:** The complete pipeline overlaps parsing, preparation, batching, submission, and failure recording; fatal CSV errors stop new scheduling but drain active requests; all resources close correctly and partial outcomes produce a nonzero status.
+
+6. **Expose the operator CLI and synthetic Recipient Set generator**
+   - **Blocked by:** 5
+   - **What it delivers:** Operators get validated CLI options with RFC defaults and exactly one JSON Campaign Result, plus an O(1)-memory generator for unique `@maildrop.cc` recipients. Generated and runtime artifacts remain excluded from source control.
+
+7. **Benchmark and document the million-recipient Campaign**
+   - **Blocked by:** 6
+   - **What it delivers:** A reproducible benchmark tests concurrency values `25, 50, 100, 200, 400`, reports measured throughput without provider-performance claims, keeps the million-row run out of routine tests, and documents setup, operation, safety constraints, and final acceptance checks.
+
+This preserves two useful frontier branches after ticket 1: input/accounting work (`2 → 3`) and concurrency work (`4`) can proceed independently before converging at ticket 5.
+
+Does this granularity feel right, are the blocking edges accurate, and should any ticket be merged or split? Once you approve, I’ll publish the issue files under `.scratch/high-throughput-email-campaign/issues/` with `ready-for-agent` status.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>approved</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Approved. I’m publishing the seven tickets in dependency order to the configured local tracker, with `ready-for-agent` status, explicit numeric blocking edges, and acceptance criteria derived from the PRD and RFC.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Published seven `ready-for-agent` tickets under [.scratch/high-throughput-email-campaign/issues](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\.scratch\high-throughput-email-campaign\issues&gt;).
+
+Blocking edges were verified. The current frontier is ticket `01`; after it completes, tickets `02` and `04` become independently available. No commit was created.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>summarize the deliverables for each ticket</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>1. **Run one Campaign through HTTP**
+   A working Node.js/TypeScript foundation with one complete CSV → mock provider → Campaign Result path and integration test.
+
+2. **Validate and personalize Recipient Sets**
+   Strict streaming CSV parsing, email validation, `there` name fallback, bounded batching, partial batches, and safe handling of corrupted CSV.
+
+3. **Record Campaign accounting and failures**
+   Correct attempted/accepted/failed totals plus a truncated, live, backpressured failure file that is fully flushed before completion.
+
+4. **Add bounded concurrent submission**
+   Reusable HTTP connections, configurable concurrency, out-of-order batch completion, response-body cleanup, timeout handling, and isolated provider failures without retries.
+
+5. **Compose the resilient Campaign lifecycle**
+   One coordinated pipeline that overlaps processing stages, continues after isolated failures, drains active requests after fatal input errors, cleans up resources, and produces the correct final status.
+
+6. **Expose CLI and recipient generator**
+   A validated operator CLI with RFC defaults and JSON output, plus a bounded-memory generator for unique synthetic `@maildrop.cc` recipients.
+
+7. **Benchmark and document the system**
+   Smoke and million-recipient benchmark workflows, concurrency comparisons, throughput reporting, exact operating instructions, safety warnings, and final acceptance verification.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>$c-level-skills:cto-advisor the solution from the problem complexity is basically send to 1 million recepient fast and benchmark it, i wanna know should we prioritize 6 and 7 first before 2 until 5?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using the CTO-advisor skill to evaluate sequencing against the actual product risk: whether tickets 6–7 can produce a meaningful benchmark before the pipeline guarantees in 2–5 exist. I’ll distinguish an early benchmark harness from a benchmark we can trust.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📊 CTO — Delivery sequencing
+
+BOTTOM LINE
+
+Do not move tickets 6 and 7 wholesale ahead of 2–5. Move the synthetic generator and a provisional benchmark harness earlier, then prioritize bounded concurrency before correctness hardening. Confidence: 🟢 High.
+
+WHAT
+
+- 🟢 Ticket 4 is the primary performance proof. Connection reuse, batching, and bounded concurrency determine whether one million recipients can be submitted quickly.
+- 🟢 The generator portion of ticket 6 should move earlier because it supplies realistic benchmark input without depending on the completed Campaign lifecycle.
+- 🟢 Ticket 7 cannot produce a trustworthy final benchmark before tickets 2–5. A fast result is meaningless if rows can be skipped, failures miscounted, memory grow without bounds, or output return before flushing.
+- 🟡 The full CLI portion of ticket 6 should remain late because it packages the completed lifecycle rather than proving its performance.
+- 🟢 Ticket 3 is less important for the initial healthy-path speed experiment, but essential before claiming the system correctly attempted all one million recipients.
+
+WHY THIS MATTERS
+
+The biggest early uncertainty is whether the HTTP pipeline reaches the required throughput. We should test that risk early—but label the result provisional until streaming, accounting, failures, and lifecycle guarantees are complete.
+
+HOW TO ACT
+
+1. **Ticket 1:** Establish the thin end-to-end HTTP path.
+2. **Split ticket 6:** Pull “Generate a synthetic Recipient Set” forward immediately after ticket 1.
+3. **Ticket 4:** Implement batching, pooled connections, and bounded concurrency.
+4. **Add a provisional performance spike:** Run 10K–100K valid recipients and measure concurrency levels. This validates architecture, not final acceptance.
+5. **Tickets 2 → 3 → 5:** Add strict input, complete accounting, backpressure, fatal-error draining, and lifecycle correctness.
+6. **Finish ticket 6, then ticket 7:** Ship the operator CLI and run the authoritative million-recipient benchmark.
+
+Recommended dependency shape:
+
+```text
+01 Thin HTTP path
+ ├─→ 02 Synthetic generator
+ └─→ 03 Bounded concurrent submission
+          ↓
+     Provisional benchmark
+          ↓
+Input correctness → accounting → lifecycle
+          ↓
+Operator CLI → final million-recipient benchmark
+```
+
+⚠️ RISKS
+
+- Running ticket 7 first could optimize a path that silently loses recipients.
+- Treating the provisional result as final would overstate confidence because failure handling and complete accounting would remain unverified.
+- Waiting until the end to test concurrency could reveal an architectural throughput problem too late.
+
+🔑 YOUR DECISION
+
+- **Option A:** Keep the current order—lower planning churn, slower performance feedback.
+- **Option B:** Split generator and provisional benchmarking from tickets 6–7—earlier performance evidence while preserving correctness gates.
+
+**Recommendation: Option B.** Prioritize the performance-critical core early, but keep the final benchmark blocked by complete Campaign correctness.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>with splitting we can assume the ticket 1 resulting best case scenario, is it make sense?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Yes—with one important distinction: ticket 1 can establish the best-case functional scenario, but not the best-case throughput result.
+
+Ticket 1 proves:
+
+- Valid recipients complete the CSV → HTTP → Provider Acceptance path.
+- The contracts and integration seam work.
+- No-failure behavior produces correct basic accounting.
+
+It does not yet prove:
+
+- 100 concurrent requests remain bounded.
+- Connections are effectively reused at scale.
+- Batches complete out of order without loss.
+- One million recipients fit within bounded memory.
+- The projected throughput is achievable.
+
+So the sensible sequence is:
+
+```text
+Ticket 1: golden-path functional baseline
+    ↓
+Synthetic generator
+    ↓
+Ticket 4: concurrency and pooling
+    ↓
+Provisional healthy-path benchmark
+    ↓
+Tickets 2, 3, and 5: correctness and resilience
+    ↓
+Final authoritative benchmark
+```
+
+For the provisional benchmark, assume:
+
+- All rows are valid.
+- Every recipient has a name.
+- Provider failure rate is zero.
+- No timeouts or corrupted CSV.
+- The mock has fixed latency.
+
+That gives an early answer to “can this architecture submit one million recipients fast?” Tickets 2–5 then answer the equally important question: “can it do so without losing work or reporting false success?”
+
+I would split tickets 6 and 7, but I would not run the provisional benchmark immediately after ticket 1—the concurrency and pooling work from ticket 4 must come first.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>do the splitting and the reorder if needed, and adjust the prd and rfc if needed</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ll revise the ticket graph so the healthy-path performance risk is tested early without treating that result as final. Then I’ll update the PRD and RFC to distinguish the provisional benchmark from the authoritative million-recipient acceptance run.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The revised graph will have two early branches after ticket 1: synthetic data generation and bounded concurrent submission. They converge on a provisional healthy-path benchmark; correctness and resilience then complete the system before the operator CLI and authoritative million-recipient benchmark.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Split and reordered the work into nine tickets:
+
+```text
+01 Thin HTTP Campaign path
+├── 02 Synthetic Recipient Set generator
+├── 03 Bounded concurrent submission
+└── 05 Input validation and Personalization
+
+02 + 03 → 04 Provisional healthy-path benchmark
+05 → 06 Complete accounting and failure output
+03 + 06 → 07 Resilient Campaign lifecycle
+07 → 08 Operator Campaign CLI
+04 + 08 → 09 Final million-recipient benchmark
+```
+
+Updated:
+
+- [PRD.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\.scratch\high-throughput-email-campaign\PRD.md&gt;)
+- [RFC.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\docs\plans\RFC.md&gt;)
+- [Issue tickets](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\.scratch\high-throughput-email-campaign\issues&gt;)
+
+The documents now explicitly distinguish:
+
+- **Provisional benchmark:** validates healthy-path throughput architecture early.
+- **Authoritative benchmark:** validates one million recipients only after correctness, resilience, accounting, cleanup, and CLI behavior are complete.
+
+All nine tickets are `ready-for-agent`, and every blocking reference resolves to an existing ticket. No commit was created.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>so in number 4, the cli is already exist?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Not the final operator CLI.
+
+By ticket 4, these executable pieces should exist:
+
+- A minimal Campaign runner from ticket 1.
+- The synthetic generator command from ticket 2.
+- A provisional benchmark harness from ticket 4.
+- Bounded HTTP submission from ticket 3.
+
+The polished operator CLI—validated arguments, RFC defaults, lifecycle cleanup, JSON-only output, and correct exit codes—arrives in ticket 8.
+
+So ticket 4 can benchmark the internal Campaign runner or a temporary benchmark entry point. To remove ambiguity, I’d describe it as:
+
+&gt; Run the provisional benchmark through a dedicated benchmark harness, not the final operator Campaign CLI.
+
+This prevents ticket 4 from quietly implementing half of ticket 8.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>so how to benchmark without expose the cli</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Benchmark the application API directly with a dedicated development script.
+
+By ticket 4, the benchmark harness can:
+
+1. Start the loopback mock provider.
+2. Construct the healthy-path configuration in code.
+3. Create generated recipients as an async stream—or read the generated CSV from ticket 2.
+4. Feed batches into the bounded submission pipeline from ticket 3.
+5. Measure only pipeline execution.
+6. Print provisional metrics.
+7. Close the provider adapter and mock.
+
+Conceptually:
+
+```ts
+const mock = await startMock({
+  latencyMs: 200,
+  failureRate: 0,
+})
+
+const adapter = createProviderAdapter(mock.endpoint, {
+  maxInFlight: 100,
+})
+
+const startedAt = performance.now()
+
+const result = await runHealthyPathBenchmark({
+  recipients: readGeneratedRecipients(inputPath),
+  adapter,
+  templateId: &quot;promotion-2026&quot;,
+  batchSize: 50,
+  maxInFlight: 100,
+})
+
+const elapsedMs = performance.now() - startedAt
+
+console.log({
+  recipients: result.accepted,
+  elapsedMs,
+  recipientsPerSecond: result.accepted / (elapsedMs / 1000),
+})
+
+await adapter.close()
+await mock.stop()
+```
+
+It can be launched as a developer script:
+
+```powershell
+npm run benchmark:provisional
+```
+
+The distinction is purpose:
+
+- **Benchmark harness:** fixed healthy-path configuration, developer-facing metrics, no production-quality argument contract.
+- **Operator CLI:** validates user input, applies supported defaults, coordinates all failure semantics, prints the formal Campaign Result, and sets reliable exit codes.
+
+I’d add this explicitly to ticket 4: its deliverable is a dedicated `benchmark:provisional` script that exercises internal APIs and must not become the operator CLI.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>this already written somewhere?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ll verify the current ticket and RFC wording for an explicit dedicated provisional harness, rather than relying on the intended dependency graph.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Not explicitly.
+
+The documents define the provisional benchmark and say the operator CLI comes later, but they do not specify:
+
+- A dedicated internal benchmark harness.
+- An `npm run benchmark:provisional` command.
+- Direct use of application APIs rather than the operator CLI.
+- That the harness is temporary/developer-facing and must not absorb ticket 8’s responsibilities.
+
+That should be added to ticket 4 and the RFC to prevent implementation ambiguity.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>please add it</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ll make the execution boundary explicit in ticket 4 and the RFC: a developer-facing `benchmark:provisional` harness calls internal application APIs directly and does not implement the operator CLI contract.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Added explicitly to:
+
+- [Ticket 04](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\.scratch\high-throughput-email-campaign\issues\04-run-provisional-healthy-path-benchmark.md&gt;)
+- [RFC.md](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\docs\plans\RFC.md:294&gt;)
+
+The specification now requires:
+
+- `npm run benchmark:provisional`
+- Direct invocation of internal generator and submission APIs
+- Fixed healthy-path configuration
+- Harness-owned mock and adapter cleanup
+- Developer-facing provisional metrics
+- No dependency on—or partial implementation of—the final operator CLI
+
+No commit was created.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>which tickets that possible to have $tdd ?</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’m using the `tdd` skill to classify each ticket by whether it has a stable public behavior seam suitable for red–green cycles. I’ll separate strong TDD candidates from benchmark/documentation work where test-first adds little value.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>TDD is a strong fit for tickets **1, 2, 3, 5, 6, 7, and 8**.
+
+| Ticket | TDD fit | Recommended public seam |
+|---|---|---|
+| 01 — Thin HTTP Campaign path | Strong | Campaign runner against the real loopback mock |
+| 02 — Synthetic generator | Strong | Generator API or generated CSV output |
+| 03 — Bounded concurrent submission | Strong | Provider adapter and batch-result async stream |
+| 04 — Provisional benchmark | Weak | Validate with benchmark smoke checks, not TDD |
+| 05 — Validation and Personalization | Strong | Recipient preparation, CSV reader, and batcher |
+| 06 — Accounting and failure output | Strong | Campaign accumulator and observable failure-file output |
+| 07 — Resilient lifecycle | Strongest | `runCampaign` against the real loopback mock |
+| 08 — Operator CLI | Strong | Spawned CLI process: stdout, stderr, exit code, cleanup |
+| 09 — Final benchmark | Weak | Acceptance verification rather than TDD |
+
+Recommended emphasis:
+
+- **Integration-first TDD:** tickets 1, 7, and 8.
+- **Focused behavior TDD:** tickets 2, 3, 5, and 6.
+- **Measure instead of TDD:** tickets 4 and 9.
+
+For tickets 4 and 9, tests should only cover deterministic harness behavior—such as cleanup, configuration, and output shape. Throughput itself should be measured, not encoded as a brittle automated timing assertion.
+
+Before implementing with `$tdd`, we should explicitly confirm these test seams; the skill prohibits writing tests against unconfirmed interfaces.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>please make sure those strong fit ticket for tdd is being written to each ticket markdown and in rfc</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ll add an explicit TDD section to each strong-fit ticket—naming its public test seam and red–green behavior—and add the same seam map to the RFC. Tickets 4 and 9 will remain measurement/acceptance work, with timing thresholds excluded from TDD.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The combined patch did not apply because the RFC’s testing section wording differs from the expected context; no files were changed by that attempt. I’m reading the exact section and will apply the ticket and RFC updates with narrower anchors.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>TDD guidance is now written into every strong-fit ticket:
+
+- 01 — Campaign integration seam
+- 02 — Generator output seam
+- 03 — Provider adapter and batch-result seam
+- 05 — Preparation, CSV, and batching seams
+- 06 — Accounting and failure-file seams
+- 07 — `runCampaign` integration seam
+- 08 — Spawned CLI process seam
+
+Each ticket specifies red–green cycles, observable behavior, and implementation details that tests must avoid.
+
+The [RFC testing strategy](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\docs\plans\RFC.md:348&gt;) now contains the complete TDD seam map and mocking policy.
+
+Tickets 04 and 09 intentionally remain non-TDD benchmark work; only deterministic harness behavior receives smoke coverage, never brittle timing assertions.</pre>
+      </section>
+
+      <section class="message user">
+        <h3>User</h3>
+        <pre>every ticket should have its own commit, make sure update the tickets and rfc about this</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>I’ll add an explicit atomic-commit contract to all nine ticket files and an authoritative ticket-to-commit map in the RFC. Each ticket will end with exactly one scoped commit after its acceptance criteria pass.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>The documentation updates are applied. The verification command itself hit a PowerShell pipeline syntax error; I’m rerunning the check with the result collection separated from formatting.</pre>
+      </section>
+
+      <section class="message assistant">
+        <h3>Assistant</h3>
+        <pre>Updated all nine tickets with:
+
+- An explicit `## Commit` section.
+- Exactly one required ticket-scoped commit.
+- A fixed commit message following `{type}({phase}-{ticket}): description`.
+- A prohibition against including other tickets or unrelated changes.
+
+The [RFC atomic commit contract](&lt;C:\Users\xaltius\Documents\bayu's\misc\job\email-system\docs\plans\RFC.md:401&gt;) now requires:
+
+- Acceptance criteria and validation before committing.
+- Semantic-diff review before staging.
+- Exactly one commit per ticket.
+- Immediate commits instead of batching completed tickets.
+- A complete ticket-to-commit-message map.
+
+Verification confirms all nine tickets contain exactly one commit section and valid mapped message. No commit was created for these planning edits.</pre>
+      </section>
+    
+  </main>
+</body>
+</html>
