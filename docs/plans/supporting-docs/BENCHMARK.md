@@ -6,6 +6,10 @@ This benchmark validates that the current implementation correctly applies bound
 
 The benchmark measures the complete timed Campaign path while preserving the correctness boundary: all valid recipients are attempted, every provider response settles, and all outcomes are accounted for.
 
+The recorded 2026-07-28 post-hardening acceptance results, environment,
+resource telemetry, provisional comparisons, and exact commands are in
+[Post-Hardening Million-Recipient Benchmark](../../final-million-recipient-benchmark.md).
+
 ## Timed boundary
 
 Exclude these setup and teardown activities:

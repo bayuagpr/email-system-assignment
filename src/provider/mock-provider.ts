@@ -16,6 +16,7 @@ export async function startMock(config: {
     | ((batch: ProviderBatch, requestNumber: number) => number)
   failureRate: number
   random?: () => number
+  captureReceivedBatches?: boolean
 }): Promise<MockHandle> {
   let requestCount = 0
   const receivedBatches: ProviderBatch[] = []
@@ -38,7 +39,11 @@ export async function startMock(config: {
       response.writeHead(400).end()
       return
     }
-    receivedBatches.push(batch)
+    // Batch history exists for integration assertions but is disabled during
+    // resource benchmarks so test observability cannot create O(n) retention.
+    if (config.captureReceivedBatches ?? true) {
+      receivedBatches.push(batch)
+    }
 
     const latencyMs =
       typeof config.latencyMs === "function"
