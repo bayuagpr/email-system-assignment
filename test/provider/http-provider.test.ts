@@ -33,14 +33,14 @@ describe("HTTP provider", () => {
   it("returns one timed-out outcome without retrying", async () => {
     const mock = await startMock({
       templateId: "promotion-2026",
-      latencyMs: 100,
+      latencyMs: 250,
       failureRate: 0,
     })
     const provider = new HttpProvider(mock.endpoint, 1)
 
     try {
       expect(
-        await provider.submitBatch(batch(), { timeoutMs: 10 }),
+        await provider.submitBatch(batch(), { timeoutMs: 100 }),
       ).toEqual({ status: "timed-out" })
       expect(mock.requestCount()).toBe(1)
     } finally {

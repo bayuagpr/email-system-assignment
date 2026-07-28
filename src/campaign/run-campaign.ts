@@ -13,27 +13,50 @@ import {
   stopMock,
   type MockHandle,
 } from "../provider/mock-provider.js"
-import { submitBatches } from "../provider/submit-batches.js"
+import {
+  submitBatches,
+  type ProviderAdapter,
+} from "../provider/submit-batches.js"
 import { batchRecipients } from "../recipient/batch-recipients.js"
 import { prepareRecipients } from "../recipient/prepare-recipient.js"
 import { readRecipients } from "../recipient/read-recipients.js"
 
+export class CampaignRunError extends Error {
+  readonly result: CampaignResult
+
+  constructor(result: CampaignResult, cause: unknown) {
+    super("Campaign stopped after a fatal input or infrastructure error", {
+      cause,
+    })
+    this.name = "CampaignRunError"
+    this.result = result
+  }
+}
+
 export async function runCampaign(
   config: CampaignConfig,
+  providerOverride: ProviderAdapter | undefined = undefined,
 ): Promise<CampaignResult> {
-  const startedAt = performance.now()
   const accounting = new CampaignAccumulator()
   let mock: MockHandle | undefined
-  let provider: HttpProvider | undefined
+  let provider: ProviderAdapter | undefined
+  let startedAt: number | undefined
+  let result: CampaignResult | undefined
+  let primaryError: unknown
 
   try {
-    mock = await startMock({
-      templateId: config.templateId,
-      latencyMs: config.providerLatencyMs,
-      failureRate: config.failureRate,
-    })
-    provider = new HttpProvider(mock.endpoint, config.maxInFlight)
+    if (providerOverride) {
+      provider = providerOverride
+    } else {
+      mock = await startMock({
+        templateId: config.templateId,
+        latencyMs: config.providerLatencyMs,
+        failureRate: config.failureRate,
+      })
+      provider = new HttpProvider(mock.endpoint, config.maxInFlight)
+    }
     const providerClient = provider
+    startedAt = performance.now()
 
     for await (const { batch, result } of submitBatches(
       campaignBatches(config, (preparation) => {
@@ -47,17 +70,39 @@ export async function runCampaign(
     )) {
       accounting.recordBatch(batch, result)
     }
-  } finally {
-    try {
-      if (provider) await provider.close()
-    } finally {
-      if (mock) await stopMock(mock)
-    }
+
+    result = accounting.toCampaignResult(
+      Math.max(0, Math.round(performance.now() - startedAt)),
+    )
+  } catch (error) {
+    primaryError = error
+    result = accounting.toCampaignResult(
+      startedAt === undefined
+        ? 0
+        : Math.max(0, Math.round(performance.now() - startedAt)),
+    )
   }
 
-  return accounting.toCampaignResult(
-    Math.max(0, Math.round(performance.now() - startedAt)),
-  )
+  let cleanupError: unknown
+  try {
+    if (provider) await provider.close()
+  } catch (error) {
+    cleanupError = error
+  }
+  try {
+    if (mock) await stopMock(mock)
+  } catch (error) {
+    cleanupError ??= error
+  }
+
+  if (primaryError !== undefined) {
+    throw new CampaignRunError(result, primaryError)
+  }
+  if (cleanupError !== undefined) {
+    throw new CampaignRunError(result, cleanupError)
+  }
+
+  return result
 }
 
 export async function* campaignBatches(

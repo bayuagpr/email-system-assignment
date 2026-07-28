@@ -35,9 +35,17 @@ export async function* submitBatches(
   const iterator = batches[Symbol.asyncIterator]()
   const active = new Set<ActiveSubmission>()
   let inputComplete = false
+  let sourceError: unknown
 
   const admitOne = async (): Promise<void> => {
-    const next = await iterator.next()
+    let next: IteratorResult<ProviderBatch>
+    try {
+      next = await iterator.next()
+    } catch (error) {
+      inputComplete = true
+      sourceError = error
+      return
+    }
     if (next.done) {
       inputComplete = true
       return
@@ -66,8 +74,14 @@ export async function* submitBatches(
         await admitOne()
       }
     }
+
+    if (sourceError !== undefined) throw sourceError
   } finally {
     await Promise.allSettled(active)
-    await iterator.return?.()
+    try {
+      await iterator.return?.()
+    } catch (error) {
+      if (sourceError === undefined) throw error
+    }
   }
 }

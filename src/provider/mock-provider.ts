@@ -6,14 +6,19 @@ export type MockHandle = {
   endpoint: string
   server: Server
   requestCount(): number
+  receivedBatches(): readonly ProviderBatch[]
 }
 
 export async function startMock(config: {
   templateId: string
-  latencyMs: number
+  latencyMs:
+    | number
+    | ((batch: ProviderBatch, requestNumber: number) => number)
   failureRate: number
+  random?: () => number
 }): Promise<MockHandle> {
   let requestCount = 0
+  const receivedBatches: ProviderBatch[] = []
   const server = createServer(async (request, response) => {
     if (request.method !== "POST" || request.url !== "/v1/batches") {
       response.writeHead(404).end()
@@ -33,8 +38,13 @@ export async function startMock(config: {
       response.writeHead(400).end()
       return
     }
+    receivedBatches.push(batch)
 
-    await delay(config.latencyMs)
+    const latencyMs =
+      typeof config.latencyMs === "function"
+        ? config.latencyMs(batch, requestCount)
+        : config.latencyMs
+    await delay(latencyMs)
 
     if (batch.templateId !== config.templateId) {
       response.writeHead(404).end()
@@ -44,7 +54,7 @@ export async function startMock(config: {
       response.writeHead(400).end()
       return
     }
-    if (Math.random() < config.failureRate) {
+    if ((config.random ?? Math.random)() < config.failureRate) {
       response.writeHead(503).end()
       return
     }
@@ -74,6 +84,7 @@ export async function startMock(config: {
     endpoint: `http://127.0.0.1:${address.port}`,
     server,
     requestCount: () => requestCount,
+    receivedBatches: () => receivedBatches,
   }
 }
 
