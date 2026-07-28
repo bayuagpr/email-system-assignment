@@ -1,5 +1,7 @@
 # Data Model
 
+> Scope update (2026-07-28): detailed failed-recipient persistence and `CampaignResult.failurePath` described in legacy detail below are deferred to `OPTIMIZATIONS.md`. The current `CampaignResult` is `{ attempted, accepted, failed, elapsedMs }`, with no retained per-recipient failure records.
+
 ## Why
 
 The Campaign sender is a bounded streaming pipeline, not a persistent campaign-management system. Its data model therefore needs only the shapes that enter the process, cross component boundaries, cross the provider boundary, or produce required accounting and output.

@@ -1,4 +1,6 @@
 # BRAINSTORM
+
+> Scope update (2026-07-28): this document preserves earlier exploration. Later PRD/RFC decisions supersede its Failure Writer, failure-file, and `CampaignResult.failurePath` conclusions; detailed failed-recipient export is now deferred to `OPTIMIZATIONS.md`.
 Status: R done | A done | D done | I done | O done
 
 ## R — Requirements

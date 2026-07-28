@@ -2,7 +2,7 @@
 
 ## Why
 
-The current design already includes the mechanisms required to prove correct bounded high-throughput behavior: streaming input, bounded concurrency, connection reuse, response consumption, backpressure, finite timeouts, deterministic draining, and a controlled benchmark. Those are baseline requirements and architecture, not optional optimizations.
+The focused design includes the mechanisms required to prove correct bounded high-throughput behavior for the original assignment: streaming input, bounded concurrency, connection reuse, response consumption, finite timeouts, deterministic draining, constant-space accounting, and a controlled benchmark. Those are baseline requirements and architecture, not optional optimizations.
 
 This document is reserved for later changes whose value depends on evidence unavailable from the local mock. The relevant triggers are real-provider behavior, materially longer Campaigns, measured single-process saturation, failure volumes that exceed local storage, multiple simultaneous Campaigns, or stricter recovery and availability requirements.
 
@@ -88,20 +88,20 @@ Without recovery, working state is O(B × C). Durable checkpointing adds O(n/B) 
 
 The base case performs constant work for one recipient. Adding one recipient adds constant local work. Partitioning distributes those additions across `p` workers but does not remove them; therefore the total-work bound remains linear.
 
-### Failure-output scaling
+### Detailed failed-recipient export
 
-**Trigger:** Measured failure volume exceeds local disk capacity or required write throughput, or the product adds historical retention, retry ingestion, or resume workflows.
+**Trigger:** An operator or downstream recovery workflow needs the identities of failed recipients rather than aggregate failed counts alone.
 
 **Options considered:**
 
-1. Retain one backpressured local file.
+1. Add one backpressured local file.
 2. Partition output across bounded local files.
 3. Stream failures to object storage.
 4. Emit durable failure events.
 
-**Decision:** Keep the local file until evidence demands another store. Preserve every failed address; do not trade correctness for throughput by dropping records.
+**Decision:** Defer failed-address export. The original problem asks for a fast dry-run Campaign and complete counts, not a retry artifact. If identity export becomes a requirement, begin with one truncated-at-start, backpressured local file and preserve every failed address rather than dropping records.
 
-**Consequences:** The current failure artifact uses O(f) external space for `f` failures and O(1) bounded writer buffers. During a provider-wide outage, disk throughput can become the Campaign bottleneck by design. Partitioning or external storage improves capacity and retention but introduces credentials, lifecycle management, partial-upload recovery, and cost.
+**Consequences:** The focused Campaign Result remains O(1) and the hot path has no secondary disk pipeline. Adding a local failure artifact introduces O(f) external space for `f` failures, bounded writer buffers, truncation and flush semantics, write-error handling, and a new outage-path bottleneck. Partitioning or external storage adds credentials, lifecycle management, partial-upload recovery, retention policy, and cost.
 
 ### Production observability
 
@@ -140,6 +140,7 @@ The Campaign Result stays constant-size O(1). Telemetry volume grows with aggreg
 | Durable checkpoints | Campaign interruption risk exceeds accepted loss | Resume without restarting all work | O(n/B) or O(n) durable state and reconciliation |
 | Durable queue/workers | Multiple Campaigns, horizontal execution, or independent recovery | Distribute and recover work | Delivery semantics, worker ownership, and operations |
 | Worker threads/processes | Measured local CPU saturation | Increase local preparation capacity | O(p × B × C) active memory and coordination |
+| Backpressured failed-address file | Operator or recovery workflow requires failed identities | Produce a retry/inspection artifact | Secondary I/O pipeline, flush/error semantics, O(f) external space |
 | External failure storage | Local disk capacity or throughput exceeded | Scale failure retention | Credentials, upload recovery, retention, and cost |
 | Production metrics | Real-provider adapter | Supply tuning and incident evidence | Instrumentation and operational overhead |
 | Provider failover | Explicit multi-provider availability target | Reduce dependency outage exposure | Portability, reconciliation, duplicate risk, and reputation complexity |
@@ -151,10 +152,9 @@ The Campaign Result stays constant-size O(1). Telemetry volume grows with aggreg
 | Invalid recipient row | Record and continue | No network validation | Upstream eligibility contract changes |
 | Fatal CSV corruption/read error | Stop scheduling and drain active work | No resume point | Durable recovery requirement |
 | Provider non-2xx/malformed response | Fail affected batch and continue | No retry | Idempotent retry requirement |
-| Provider timeout | Fail batch locally and record addresses | Remote outcome may be unknown | Provider idempotency or reconciliation support |
+| Provider timeout | Fail batch locally and count recipients | Remote outcome may be unknown; identities are not exported | Provider idempotency, reconciliation, or failed-address export requirement |
 | Provider throttling/outage | Fail affected work; external single point of failure | Throughput or Campaign success degrades | Real-provider rate evidence or availability target |
-| Failure-file backpressure | Slow upstream | Outage path may become disk-bound | Measured disk-capacity or throughput breach |
-| Failure-file write/disk failure | Fatal best-effort drain | Complete failure accounting cannot be preserved | Durable external storage requirement |
+| Detailed failure identity needed | Aggregate count only | No retry-ready address artifact | Operator or recovery workflow requires failed identities |
 | Process or machine loss | Campaign stops | No resumability | Accepted interruption risk is exceeded |
 | Local mock crash | Transport failures and nonzero completion | Benchmark run fails | Fix mock; no production redundancy needed |
 

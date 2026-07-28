@@ -18,13 +18,26 @@ import {
   type BatchSubmitter,
 } from "../provider/submit-batches.js"
 
-const RECIPIENT_COUNT = 100_000
+const RECIPIENT_COUNT = recipientCount()
 const BATCH_SIZE = 50
 const MOCK_LATENCY_MS = 200
 const REQUEST_TIMEOUT_MS = 30_000
 const TEMPLATE_ID = "promotion-2026"
 const CONCURRENCY_VALUES = [25, 50, 100, 200, 400] as const
 const MATERIAL_LATENCY_RISE = 0.25
+
+function recipientCount(): number {
+  const configured = process.env.PROVISIONAL_RECIPIENT_COUNT
+  if (configured === undefined) return 100_000
+
+  const count = Number(configured)
+  if (!Number.isSafeInteger(count) || count < 1) {
+    throw new RangeError(
+      "PROVISIONAL_RECIPIENT_COUNT must be a positive safe integer",
+    )
+  }
+  return count
+}
 
 type ProvisionalMetrics = {
   maxInFlight: number

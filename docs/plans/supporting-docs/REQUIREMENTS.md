@@ -68,8 +68,8 @@ The design should be revisited if campaigns become long-running enough that inte
 8. Apply a finite timeout to each provider request.
 9. Allow concurrent batches to complete independently.
 10. Continue unrelated work after isolated recipient or provider failures.
-11. Record failed recipients through a bounded, backpressured asynchronous output.
-12. Wait for all schedulable requests and failure output to settle.
+11. Record every parsed and admitted recipient exactly once in constant-space aggregate accounting.
+12. Wait for all schedulable requests to settle.
 13. Produce a Campaign Result containing accepted and failed outcomes.
 14. Exit deterministically according to complete or partial success.
 15. Provide a local HTTP mock provider that exercises the real transport path.

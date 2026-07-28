@@ -12,11 +12,11 @@ Elapsed time matters, but a fast run is only meaningful if every valid recipient
 
 Build a Node.js 22 TypeScript CLI that starts a local HTTP mock provider, streams a CSV Recipient Set, validates and personalizes each row, groups recipients into SES-style batches, and submits batches through a bounded concurrent HTTP pipeline. The CLI uses a provider-independent stored-template contract while defaulting to an SES-style profile of 50 recipients per batch and 100 requests in flight.
 
-The main benchmark assumes a sufficiently high SES daily quota and send rate, 200 ms provider latency, and no provider failures. These are explicit simulation assumptions rather than claims about real SES performance. All healthy work continues when individual recipients or batches fail. Failed addresses are written through a buffered asynchronous stream to a live plain-text file, and the final Campaign Result reports attempted, accepted, and failed recipients, elapsed time, and the failure-file location.
+The main benchmark assumes a provider capable of sustaining the configured request rate, 200 ms mock latency, and no provider failures. These are explicit simulation assumptions rather than claims about real SES performance. All healthy work continues when individual recipients or batches fail. The final Campaign Result reports attempted, accepted, and failed recipients plus elapsed time using constant retained state.
 
 The project also provides a streaming synthetic Recipient Set generator for one million unique `@maildrop.cc` addresses. Generated recipients are authorized only for the local mock and must never be sent through a real provider.
 
-Delivery uses two benchmark stages. An early provisional benchmark runs after the synthetic generator, batching, connection reuse, and bounded concurrency exist. It uses only valid, fully named recipients, fixed mock latency, and zero failures to test whether the performance architecture is viable. The authoritative one-million-recipient benchmark remains gated on strict input handling, complete Campaign accounting, failure backpressure, resilient lifecycle cleanup, and the operator CLI.
+Delivery uses two benchmark stages. An early provisional benchmark runs after the synthetic generator, batching, connection reuse, and bounded concurrency exist. It uses only valid, fully named recipients, fixed mock latency, and zero failures to test whether the performance architecture is viable at 100,000 and 1,000,000 recipients. The post-hardening one-million-recipient benchmark remains gated on strict input handling, complete Campaign accounting, resilient lifecycle cleanup, and the operator CLI. It repeats runs, records local resource use, and adds a deterministic latency-variation scenario so the client-side result is closer to production behavior without pretending to measure a real provider.
 
 ## User Stories
 
@@ -45,14 +45,11 @@ Delivery uses two benchmark stages. An early provisional benchmark runs after th
 23. As a campaign operator, I want provider errors recorded without stopping unrelated batches, so that failures do not destroy campaign throughput.
 24. As a campaign operator, I want timed-out requests treated as failed after 30 seconds, so that one hung request cannot keep the Campaign open forever.
 25. As a campaign operator, I want no automatic retries, so that the focused demonstration avoids uncertain duplicate delivery and durable recovery complexity.
-26. As a campaign operator, I want every failed email address appended to a live plain-text file, so that I can inspect failures before the Campaign finishes.
-27. As a campaign operator, I want failure logging buffered and asynchronous, so that rare failures do not materially reduce healthy-path throughput.
-28. As a campaign operator, I want failure-file backpressure honored, so that a provider outage cannot cause unbounded memory growth.
-29. As a campaign operator, I want the failure file replaced at the beginning of a run, so that its contents match only the current Campaign Result.
-30. As a campaign operator, I want no per-recipient console logging, so that terminal output does not become a throughput bottleneck.
-31. As a campaign operator, I want a concise Campaign Result, so that I can quickly see attempted, accepted, and failed counts and elapsed time.
-32. As a campaign operator, I want the CLI to exit nonzero after any partial failure, so that automation does not confuse partial acceptance with complete success.
-33. As a campaign operator, I want a zero exit code when every valid recipient is accepted and no input row fails, so that successful automation is unambiguous.
+26. As a campaign operator, I want no per-recipient console logging, so that terminal output does not become a throughput bottleneck.
+27. As a campaign operator, I want a concise Campaign Result, so that I can quickly see attempted, accepted, and failed counts and elapsed time.
+28. As a campaign operator, I want the CLI to exit nonzero after any partial failure, so that automation does not confuse partial acceptance with complete success.
+29. As a campaign operator, I want a zero exit code when every valid recipient is accepted and no input row fails, so that successful automation is unambiguous.
+30. As a performance researcher, I want repeated benchmark trials and resource measurements, so that one fast wall-clock result does not hide CPU, memory, event-loop, or connection pressure.
 
 
 ## Implementation Decisions
@@ -75,11 +72,8 @@ Delivery uses two benchmark stages. An early provisional benchmark runs after th
 - Apply a configurable 30-second total timeout to each provider request. On timeout, record every recipient in that batch as failed and release the concurrency slot.
 - Use 30 seconds rather than no timeout because the Campaign must terminate. Reject 5 and 10 seconds as overly aggressive, 60 seconds as unnecessarily slow to drain, and split or adaptive timeouts as excess configuration and complexity.
 - Treat a client timeout as an uncertain provider outcome. Without idempotency, the sender cannot prove that a timed-out request was not accepted later.
-- Append failed addresses, one per line, to a single asynchronous buffered plain-text stream. Do not print per-recipient errors to the terminal.
-- Honor failure-stream backpressure. In a large outage, preserving all failed addresses may slow the sender; dropping records and unbounded memory growth are explicitly rejected.
-- Truncate the failure file at Campaign start and wait for it to flush before returning the Campaign Result.
-- Do not use a worker thread for failure logging. Asynchronous filesystem streams already keep normal writes off the hot path, and a worker cannot remove the underlying disk-throughput constraint.
-- Report only attempted recipients, provider-accepted recipients, failed recipients, total elapsed time, and the failure-file path.
+- Maintain attempted, accepted, and failed counts in O(1) retained state. Do not print or retain per-recipient outcomes.
+- Report only attempted recipients, provider-accepted recipients, failed recipients, and total elapsed time.
 - Exit zero only for full success. Complete all possible work and print the Campaign Result before exiting nonzero for any invalid input row or failed recipient.
 - Default the local HTTP mock to 200 ms latency and zero failures. Make latency and failure rate configurable.
 - Clearly label mock latency as a benchmark scenario rather than an SES performance claim. The mock does not model internet distance, production TLS overhead, account throttling, or internal provider queues.
@@ -89,17 +83,19 @@ Delivery uses two benchmark stages. An early provisional benchmark runs after th
 - Implement the synthetic generator immediately after the thin HTTP Campaign path so realistic performance input is available early.
 - Run a provisional healthy-path benchmark after bounded concurrent submission exists. Use valid, fully named generated recipients, fixed mock latency, and zero injected failures.
 - Treat the provisional benchmark as an architecture checkpoint only. It may confirm or reject throughput assumptions, but it cannot establish final Campaign correctness.
-- Run the authoritative one-million-recipient benchmark only after strict CSV handling, complete accounting, backpressured failure output, fatal-error draining, cleanup, and operator CLI behavior are verified.
+- Run the post-hardening one-million-recipient benchmark only after strict CSV handling, complete accounting, fatal-error draining, cleanup, and operator CLI behavior are verified.
+- Record peak RSS and heap, process CPU, event-loop delay, and peak active provider requests. Record the Node.js, OS, CPU, core-count, and memory environment.
+- Repeat each measured configuration and report the documented median plus the best observed run. Compare these results with the provisional 100,000- and 1,000,000-recipient baselines.
+- Add a deterministic latency-variation scenario with a slow tail. Keep fixed-latency zero-failure runs as the throughput baseline and do not infer real-provider quotas, TLS, internet latency, throttling, or queue behavior from the mock.
 
 ## Testing Decisions
 
-- Prefer one highest-level integration seam: invoke the Campaign pipeline against the real local HTTP mock using a small temporary CSV, then assert the process outcome, Campaign Result, received batches, and failure-file contents.
+- Prefer one highest-level integration seam: invoke the Campaign pipeline against the real local HTTP mock using a small temporary CSV, then assert the process outcome, Campaign Result, and received batches.
 - Test externally observable behavior rather than internal functions, promise scheduling, stream implementation, or private queue state.
-- The primary integration scenario verifies streaming input, default-name Personalization, minimal validation, batching including a final partial batch, bounded concurrent HTTP submission, mixed provider outcomes, continued processing, aggregate counts, failure output, flushing, and exit code.
-- Add a fatal-input integration scenario that supplies structurally unrecoverable CSV, verifies no new work is scheduled after the parser failure, allows in-flight work to settle, flushes output, and exits nonzero.
+- The primary integration scenario verifies streaming input, default-name Personalization, minimal validation, batching including a final partial batch, bounded concurrent HTTP submission, mixed provider outcomes, continued processing, aggregate counts, and exit code.
+- Add a fatal-input integration scenario that supplies structurally unrecoverable CSV, verifies no new work is scheduled after the parser failure, allows in-flight work to settle, and exits nonzero.
 - Add only small focused unit tests where the integration seam would make diagnosis unnecessarily indirect: email syntax validation, missing-name fallback, and final partial-batch construction.
 - Test request timeout behavior with a deliberately delayed mock response and verify the affected batch is marked failed while unrelated batches continue.
-- Test failure-stream behavior with enough injected failures to exercise backpressure without using one million recipients.
 - Keep the one-million-recipient Campaign as an explicit benchmark, not an automated test.
 - Keep the provisional benchmark outside routine tests as well; use a smaller generated Recipient Set that is large enough to sustain the configured concurrency.
 - Require the final benchmark to preserve `attempted = accepted = 1,000,000` and `failed = 0`; the provisional benchmark does not replace this acceptance condition.
@@ -117,9 +113,10 @@ Delivery uses two benchmark stages. An early provisional benchmark runs after th
 - Proving actual inbox delivery or tracking opens, clicks, bounces, and complaints.
 - Provider quota provisioning, quota discovery, rate limiting, warm-up, and sender-reputation management.
 - Automatic concurrency calibration.
-- Multiple simultaneous Campaigns or historical failure-file retention.
+- Multiple simultaneous Campaigns.
+- Detailed failed-recipient export, retry artifacts, and historical failure retention. These are deferred in `docs/plans/supporting-docs/OPTIMIZATIONS.md`.
 - A web interface, authentication, database, distributed queue, or multi-process worker architecture.
-- Per-recipient success logs, detailed latency telemetry, percentile reporting, dashboards, and production observability.
+- Per-recipient success logs, dashboards, and production observability. Benchmark-only aggregate resource and latency-variation measurements remain in scope.
 - Routine automated processing of the one-million-row fixture.
 - Sending generated `@maildrop.cc` addresses through a real provider.
 
@@ -127,9 +124,9 @@ Delivery uses two benchmark stages. An early provisional benchmark runs after th
 
 - Provider Acceptance means the provider has acknowledged queueing a personalized message; it does not mean inbox delivery.
 - The mock's theoretical throughput with 50 recipients per batch, 100 requests in flight, and 200 ms latency is about 25,000 recipients per second, yielding an idealized Campaign duration near 40 seconds. This is a client-side benchmark expectation, not a provider guarantee.
-- A provisional benchmark result describes only the healthy performance path available at that stage. Final claims require the complete resilient Campaign lifecycle and authoritative benchmark.
+- The 100,000-recipient provisional run cheaply validates the concurrency shape and exposes gross regressions; the provisional one-million run validates scale and bounded behavior before hardening. Neither proves complete accounting or lifecycle correctness.
+- The post-hardening one-million run is final acceptance only for this local dry-run assignment. It is not production-provider capacity evidence.
 - A SendGrid-style provider could accept up to 1,000 recipients per request, while the selected SES-style profile uses 50. The engine remains provider-independent so a future adapter can supply a different batch ceiling without redesigning the pipeline.
-- The failure file is observable during execution, but buffered writes are not guaranteed durable on disk immediately after each error.
 - Domain vocabulary is defined by the repository glossary; implementation constraints and benchmark assumptions are maintained separately from that glossary.
 
 ## Comments

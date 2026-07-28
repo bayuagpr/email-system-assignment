@@ -1,5 +1,7 @@
 # Architecture
 
+> Scope update (2026-07-28): the Failure Writer and failed-recipient file shown in legacy detail below are deferred to `OPTIMIZATIONS.md`. The current architecture sends preparation and provider outcomes directly to the Campaign Accumulator, retains O(1) aggregate accounting, and completes after input ends and admitted provider work settles.
+
 ## Why
 
 The system must process a Recipient Set of 1,000,000 customers while keeping working memory independent of total recipient count. It must overlap input processing with provider submission, preserve complete outcome accounting, continue after isolated failures, and exercise a realistic HTTP boundary without requiring real-provider credentials.

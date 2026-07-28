@@ -2,7 +2,7 @@
 
 **Goal:** Build a Node.js 22 TypeScript CLI that streams a one-million-recipient CSV through a bounded concurrent HTTP pipeline and reports complete Provider Acceptance accounting against a bundled mock provider.
 
-**Architecture:** Implement a single-process modular pipeline: strict streaming CSV source → recipient preparation → fixed-size batching → bounded concurrent provider adapter → accumulator and backpressured failure writer. The provider boundary is HTTP and provider-independent; the bundled mock occupies that boundary for this deliverable, while a future real adapter can implement the same contract.
+**Architecture:** Implement a single-process modular pipeline: strict streaming CSV source → recipient preparation → fixed-size batching → bounded concurrent provider adapter → constant-space accumulator. The provider boundary is HTTP and provider-independent; the bundled mock occupies that boundary for this deliverable, while a future real adapter can implement the same contract.
 
 **Tech Stack:** Node.js 22, TypeScript, `csv-parse`, Undici `Pool`, Node built-in HTTP server and CLI parsing, Vitest.
 
@@ -20,7 +20,7 @@
 
 Build a streaming modular monolith rather than a campaign platform. The sender will retain at most `batchSize × maxInFlight` recipient records plus fixed stream buffers, reuse one bounded Undici connection pool, and continue processing after isolated validation or provider failures.
 
-The timed Campaign ends only after input is exhausted, all active provider requests settle, and failure output flushes. Provider Acceptance is success; inbox delivery is explicitly outside the system boundary.
+The timed Campaign ends only after input is exhausted and all active provider requests settle. Provider Acceptance is success; inbox delivery is explicitly outside the system boundary.
 
 The default local scenario uses:
 
@@ -56,7 +56,7 @@ The challenge is not email composition. It is maintaining high provider submissi
 - reconnecting for every batch;
 - skipping recipients when concurrent work completes out of order;
 - blocking healthy work behind isolated failures; or
-- returning before failure output is flushed.
+- returning before admitted provider work has settled.
 
 ## 3. Goals
 
@@ -67,11 +67,11 @@ The challenge is not email composition. It is maintaining high provider submissi
 5. Consume every provider response body before reusing its connection.
 6. Treat a request timeout as local batch failure with an unknown remote outcome.
 7. Continue after isolated input or provider failures.
-8. Write every known failed address to a live, backpressured plain-text file.
-9. Produce deterministic aggregate accounting and exit status.
-10. Exercise the real HTTP seam through a bundled configurable mock.
-11. Generate a synthetic one-million-recipient CSV in O(1) active generator memory.
-12. Provide a reproducible benchmark with an honest timed boundary.
+8. Produce deterministic aggregate accounting and exit status in constant retained space.
+9. Exercise the real HTTP seam through a bundled configurable mock.
+10. Generate a synthetic one-million-recipient CSV in O(1) active generator memory.
+11. Provide a reproducible benchmark with an honest timed boundary.
+12. Measure local CPU, memory, event-loop, and active-request pressure across repeated runs and a deterministic slow-tail scenario.
 
 ## 4. Non-goals
 
@@ -84,6 +84,7 @@ The challenge is not email composition. It is maintaining high provider submissi
 - Template provisioning and management.
 - Inbox-delivery proof, open/click tracking, dashboards, or per-recipient success logs.
 - Automatic concurrency calibration or routine one-million-row automated tests.
+- Detailed failed-recipient export, retry artifacts, or historical failure retention.
 
 ## 5. Invariants
 
@@ -102,8 +103,8 @@ total local work = O(recipient rows)
 - A valid recipient is admitted to exactly one batch.
 - Every admitted batch produces exactly one local terminal result.
 - A timed-out batch contributes all its recipients to `failed`, with no retry.
-- The Campaign Result is created only after the failure writer closes successfully.
-- `failed-recipients.txt` is truncated before timing begins and represents only the current run.
+- The Campaign Result is created only after input ends and all admitted provider work settles.
+- Detailed failed-recipient identities are not retained by the focused sender.
 
 ## 6. Architecture
 
@@ -119,9 +120,6 @@ flowchart LR
     Provider --> Pool
     Pool --> Acc[Campaign Accumulator]
     Prep --> Acc
-    Pool --> Fail[Failure Writer]
-    Prep --> Fail
-    Fail --> File[(failed-recipients.txt)]
     Acc --> Result[Campaign Result]
 
     Mock[Bundled Mock Provider] -. development substitute .-> Provider
@@ -133,7 +131,7 @@ Use one Node.js process for the CLI and one loopback HTTP server in that process
 
 ### 6.2 Backpressure
 
-The CSV source and batcher are async iterables. The concurrency gate pulls another batch only when fewer than `maxInFlight` requests are active. Completed results are consumed by the campaign coordinator, which awaits failure-file backpressure before pulling further completions.
+The CSV source and batcher are async iterables. The concurrency gate pulls another batch only when fewer than `maxInFlight` requests are active. Completed results are consumed immediately by the campaign coordinator and folded into constant-space aggregate counts.
 
 This permits up to O(`B × C`) active recipient state. It must not create an array of all recipients or all 20,000 batch promises.
 
@@ -207,7 +205,6 @@ export type CampaignResult = {
   accepted: number
   failed: number
   elapsedMs: number
-  failurePath: string
 }
 ```
 
@@ -274,27 +271,25 @@ It rejects missing values, whitespace, missing `@`, and missing domain suffixes 
 
 | Failure | Scheduling behavior | Accounting | Exit |
 |---|---|---|---:|
-| Invalid email row | Continue | `attempted +1`, `failed +1`, append raw email | 1 |
+| Invalid email row | Continue | `attempted +1`, `failed +1` | 1 |
 | Empty name | Continue with `there` | `attempted +1`, fallback internal count +1 | Based on provider |
-| Provider per-recipient failure | Continue | Failed outcome +1, append email | 1 |
-| Provider non-2xx | Continue unrelated batches | Entire batch failed, append all emails | 1 |
-| Malformed provider success body | Continue unrelated batches | Entire batch failed, append all emails | 1 |
+| Provider per-recipient failure | Continue | Failed outcome +1 | 1 |
+| Provider non-2xx | Continue unrelated batches | Entire batch failed | 1 |
+| Malformed provider success body | Continue unrelated batches | Entire batch failed | 1 |
 | Request timeout | Continue unrelated batches | Entire batch failed; remote outcome unknown | 1 |
 | Fatal CSV parse/read error | Stop new scheduling; drain active work | Count only trustworthy rows already emitted | 1 |
-| Failure-file backpressure | Slow upstream | Preserve all failed addresses | Based on outcomes |
-| Failure-file write/disk error | Stop and best-effort drain | Result cannot be considered complete | 1 |
 | Unexpected process/machine loss | Stop | No recovery | Non-resumable |
 
-No failure path may silently convert a failed recipient to accepted or omit a known failed address.
+No failure path may silently convert a failed recipient to accepted or omit it from aggregate accounting. Detailed failed-recipient identity export is deferred to `OPTIMIZATIONS.md`.
 
 ## 10. Benchmark contract
 
-Exclude compilation, fixture generation, mock startup, failure-file truncation, and mock shutdown.
+Exclude compilation, fixture generation, mock startup, and mock shutdown.
 
 Use two distinct benchmark stages:
 
 1. **Provisional healthy-path benchmark:** run after the synthetic generator and bounded concurrent HTTP submission exist. Use valid, fully named recipients, fixed mock latency, and zero failures. Its purpose is to confirm or reject batching, pool reuse, concurrency, serialization, and local-machine throughput assumptions. It is not evidence that malformed input, failures, timeouts, or cleanup are correct.
-2. **Authoritative one-million-recipient benchmark:** run only after strict input behavior, complete accounting, backpressured failure output, resilient lifecycle cleanup, and the operator CLI pass acceptance. This is the only benchmark allowed to support the final Campaign claim.
+2. **Post-hardening one-million-recipient benchmark:** run only after strict input behavior, complete accounting, resilient lifecycle cleanup, and the operator CLI pass acceptance. It is final acceptance for the local dry-run assignment, not evidence of real-provider capacity.
 
 The provisional stage uses a dedicated developer harness invoked with:
 
@@ -304,7 +299,7 @@ npm run benchmark:provisional
 
 The harness calls internal generator and bounded-submission APIs directly. It starts the loopback mock, constructs the fixed healthy-path configuration in code, measures only pipeline execution, prints provisional throughput metrics, and closes the adapter and mock. It does not depend on the operator Campaign CLI, implement general-purpose argument parsing, promise the formal Campaign Result output contract, or take ownership of final exit-status semantics.
 
-Start immediately before the first CSV read. Stop after input completion, active-request settlement, and failure-writer flush.
+Start immediately before the first CSV read. Stop after input completion and active-request settlement.
 
 Run the same one-million-row input at:
 
@@ -316,10 +311,14 @@ Record:
 
 - elapsed milliseconds;
 - `attempted`, `accepted`, and `failed`;
-- derived recipients per second; and
+- derived recipients per second;
+- peak RSS and heap usage;
+- process CPU time and event-loop delay;
+- peak active provider requests;
+- Node.js, OS, CPU, core-count, and memory environment; and
 - observable connection errors.
 
-Do not add percentile telemetry or automatic tuning to this deliverable.
+Run each measured configuration at least three times after one untimed warm-up and report the median plus the best observed run. Compare the post-hardening result with the provisional 100,000- and 1,000,000-recipient baselines. Add one deterministic slow-tail latency scenario to exercise out-of-order completion and slot utilization. Do not add automatic tuning or infer production TLS, internet latency, provider quota, throttling, or queue behavior.
 
 ## 11. Security, compliance, and dependency risk
 
@@ -339,9 +338,8 @@ Prioritize external behavior:
 1. One high-level integration test invokes the Campaign pipeline against the real loopback mock.
 2. A fatal-CSV integration test verifies scheduling stops while active requests drain.
 3. A timeout integration test verifies a delayed batch fails without blocking unrelated work.
-4. A failure-writer integration test exercises backpressure and final flush.
-5. Focused unit tests cover only email validation, missing-name fallback, and final partial batching.
-6. The one-million-recipient run is a manual benchmark, not a routine test.
+4. Focused unit tests cover only email validation, missing-name fallback, final partial batching, and accounting invariants.
+5. The one-million-recipient run is a manual benchmark, not a routine test.
 
 Do not test private promise-set size, internal stream calls, or implementation-specific scheduling order.
 
@@ -357,19 +355,19 @@ The confirmed seams are:
 | Synthetic Recipient Set generator | Generator API and observable CSV output | Focused behavior TDD |
 | Bounded concurrent submission | HTTP `ProviderAdapter` and batch-result async stream | Contract and concurrency TDD |
 | Validation and Personalization | Recipient preparation, strict CSV source, and batcher | Focused behavior TDD |
-| Campaign accounting and failure output | Accounting API and observable failure file | Unit plus filesystem integration TDD |
+| Campaign accounting | Accounting API and final Campaign Result | Unit and integration TDD |
 | Resilient Campaign lifecycle | Public `runCampaign` behavior against the real loopback mock | Integration-first TDD |
 | Operator Campaign CLI | Spawned compiled process, output channels, exit status, and cleanup | Process-level TDD |
 
 Mock only the external provider boundary when deterministic control is required; otherwise use the real loopback mock, temporary files, and public APIs. Never mock internal Campaign modules or test private scheduling, buffering, parser configuration, or resource fields.
 
-The provisional and authoritative benchmark tickets are measurement and acceptance work, not TDD targets. Their deterministic harness configuration, cleanup, and output shape may receive smoke coverage, but throughput must be measured and must not be encoded as a brittle automated timing assertion.
+The provisional and post-hardening benchmark tickets are measurement and acceptance work, not TDD targets. Their deterministic harness configuration, cleanup, telemetry, and output shape may receive smoke coverage, but throughput must be measured and must not be encoded as a brittle automated timing assertion.
 
 ## 13. Delivery and rollback
 
 This is a local CLI with no production deployment. Delivery consists of compiled source, passing tests, and a reproducible benchmark command.
 
-Rollback is source-level: revert the latest atomic commit. No persistent schema or remote migration exists. The failure file is recreated per run and generated fixtures are disposable.
+Rollback is source-level: revert the latest atomic commit. No persistent schema or remote migration exists, and generated fixtures are disposable.
 
 ## 14. Open assumptions
 
@@ -391,12 +389,12 @@ The numbered implementation tasks below remain detailed capability references. E
 3. Build pooled, bounded concurrent batch submission.
 4. Run the provisional healthy-path benchmark and resolve any architectural throughput blocker.
 5. Add strict streamed input validation and Personalization.
-6. Add complete Campaign accounting and backpressured failure output.
+6. Add complete constant-space Campaign accounting.
 7. Compose and verify the resilient Campaign lifecycle.
 8. Expose the final operator Campaign CLI.
-9. Run and document the authoritative million-recipient benchmark.
+9. Run and document the post-hardening million-recipient benchmark.
 
-The generator portion of Task 8 therefore executes early as its own ticket and atomic commit; the operator CLI portion remains gated on the resilient lifecycle. Task 9 is likewise split into an early provisional benchmark and a final authoritative benchmark. The local issue files define the blocking graph and take precedence over the original numerical task order.
+The generator portion of Task 8 therefore executes early as its own ticket and atomic commit; the operator CLI portion remains gated on the resilient lifecycle. Task 9 is likewise split into early provisional benchmarks and a post-hardening local acceptance benchmark. The local issue files define the blocking graph and take precedence over the original numerical task order.
 
 ### Atomic commit contract
 
@@ -416,7 +414,7 @@ Before each commit:
 | 03 — Bounded concurrent submission | `feat(01-03): submit batches with bounded concurrency` |
 | 04 — Provisional healthy-path benchmark | `perf(01-04): add provisional healthy-path benchmark` |
 | 05 — Validation and Personalization | `feat(01-05): validate and personalize Recipient Sets` |
-| 06 — Campaign accounting and failure output | `feat(01-06): record Campaign outcomes and failures` |
+| 06 — Campaign accounting | `feat(01-06): record complete Campaign accounting` |
 | 07 — Resilient Campaign lifecycle | `feat(01-07): coordinate resilient Campaign lifecycle` |
 | 08 — Operator Campaign CLI | `feat(01-08): expose operator Campaign CLI` |
 | 09 — Final million-recipient benchmark | `perf(01-09): verify million-recipient Campaign` |
@@ -742,14 +740,12 @@ git add src/recipient test/unit/batch-recipients.test.ts test/integration/read-r
 git commit -m "feat(01-03): stream and batch recipient CSV"
 ```
 
-### Task 4: Implement failure output and Campaign accounting
+### Task 4: Implement Campaign accounting
 
 **Files:**
 
 - Create: `src/campaign/accumulator.ts`
-- Create: `src/failure/failure-writer.ts`
 - Create: `test/unit/accumulator.test.ts`
-- Create: `test/integration/failure-writer.test.ts`
 
 **Step 1: Write accumulator invariant tests**
 
@@ -761,62 +757,29 @@ accumulator.recordInvalidRecipient()
 accumulator.recordAcceptedRecipient()
 accumulator.recordFailedRecipient()
 
-expect(accumulator.toResult(100, "failed-recipients.txt")).toEqual({
+expect(accumulator.toResult(100)).toEqual({
   attempted: 3,
   accepted: 1,
   failed: 2,
   elapsedMs: 100,
-  failurePath: "failed-recipients.txt",
 })
 ```
 
-Assert internally that `attempted === accepted + failed`.
+Assert that invalid rows, provider failures, timeouts, and whole-batch failures each contribute exactly once and that `attempted === accepted + failed`.
 
-**Step 2: Write failure-writer integration tests**
-
-Use a temporary path and a deliberately small `highWaterMark`. Verify:
-
-- the file is truncated at construction;
-- every appended email appears once and in append order;
-- `close()` waits for flush;
-- write errors reject rather than being swallowed.
-
-**Step 3: Run and verify failure**
+**Step 2: Run and verify failure**
 
 ```powershell
-npm test -- --run test/unit/accumulator.test.ts test/integration/failure-writer.test.ts
+npm test -- --run test/unit/accumulator.test.ts
 ```
 
-Expected: FAIL because both components are missing.
+Expected: FAIL because the accumulator is missing.
 
-**Step 4: Implement backpressure-aware append**
+**Step 3: Implement constant-space accounting**
 
-```ts
-export class FailureWriter {
-  readonly #stream: WriteStream
+Retain only numeric counters and the start time. Do not retain per-recipient outcomes or introduce an output artifact.
 
-  constructor(path: string, highWaterMark?: number) {
-    this.#stream = createWriteStream(path, {
-      flags: "w",
-      ...(highWaterMark === undefined ? {} : { highWaterMark }),
-    })
-  }
-
-  async append(email: string): Promise<void> {
-    if (this.#stream.write(`${email}\n`)) return
-    await once(this.#stream, "drain")
-  }
-
-  async close(): Promise<void> {
-    this.#stream.end()
-    await finished(this.#stream)
-  }
-}
-```
-
-Add explicit stream-error handling so `append` and `close` cannot hang after an error.
-
-**Step 5: Run focused and full validation**
+**Step 4: Run focused and full validation**
 
 ```powershell
 npm run typecheck
@@ -825,11 +788,11 @@ npm test
 
 Expected: all tests pass.
 
-**Step 6: Commit**
+**Step 5: Commit**
 
 ```powershell
-git add src/campaign/accumulator.ts src/failure/failure-writer.ts test/unit/accumulator.test.ts test/integration/failure-writer.test.ts
-git commit -m "feat(01-04): account outcomes and persist failures"
+git add src/campaign/accumulator.ts test/unit/accumulator.test.ts
+git commit -m "feat(01-06): record complete Campaign accounting"
 ```
 
 ### Task 5: Implement the loopback mock provider
@@ -1005,8 +968,8 @@ Use deterministic mock failure injection. Assert:
 - the missing name reaches the mock as `there`;
 - batch sizes never exceed the configured value;
 - later work continues after failures;
-- failure-file lines match failed recipients;
-- the result is returned only after file flush.
+- all parsed and admitted recipients are counted exactly once;
+- the result is returned only after admitted work settles.
 
 **Step 2: Write fatal-input and timeout scenarios**
 
@@ -1015,7 +978,7 @@ Fatal CSV:
 - create valid early rows followed by unrecoverable quoting corruption;
 - hold early provider requests open briefly;
 - assert no new batch is scheduled after parser failure;
-- assert active requests settle and output flushes.
+- assert active requests settle and their outcomes are counted.
 
 Timeout:
 
@@ -1035,18 +998,16 @@ Expected: FAIL because `runCampaign` does not exist.
 
 The coordinator must:
 
-1. Open/truncate the failure file before timing.
-2. Start timing immediately before consuming `readRecipients`.
-3. Prepare each parsed row and record invalid input immediately.
-4. Feed prepared recipients into the batcher.
-5. Submit batches through the bounded completion iterator.
-6. Await failure writes before consuming more completed results.
-7. On fatal source error, stop input and retain the error.
-8. Drain already-active requests.
-9. Close the provider adapter.
-10. Close and flush the failure writer.
-11. Stop timing.
-12. Return the Campaign Result plus fatal status to the CLI.
+1. Start timing immediately before consuming `readRecipients`.
+2. Prepare each parsed row and record invalid input immediately.
+3. Feed prepared recipients into the batcher.
+4. Submit batches through the bounded completion iterator.
+5. Fold completed results into constant-space aggregate counts.
+6. On fatal source error, stop input and retain the error.
+7. Drain already-active requests.
+8. Close the provider adapter.
+9. Stop timing.
+10. Return the Campaign Result plus fatal status to the CLI.
 
 Use a `try/catch/finally` lifecycle with explicit primary-error preservation so cleanup errors do not silently replace the originating failure.
 
@@ -1159,7 +1120,7 @@ git commit -m "feat(01-08): expose campaign and generator CLIs"
 
 ### Task 9 capability reference: verify benchmark behavior and document operation
 
-Execute this capability as two checkpoints: a provisional healthy-path benchmark after bounded concurrent submission, and the authoritative one-million-recipient benchmark after the operator CLI is complete.
+Execute this capability as two checkpoints: provisional healthy-path benchmarks after bounded concurrent submission, and the post-hardening one-million-recipient local acceptance benchmark after the operator CLI is complete.
 
 For the provisional checkpoint, create a developer-facing harness and `benchmark:provisional` package script that invoke internal APIs directly. Keep its fixed healthy-path configuration and provisional metrics separate from the operator CLI implemented later.
 
@@ -1290,7 +1251,7 @@ Expected: only intentional benchmark output ignored by Git; no unexplained chang
 - Invalid rows and provider failures do not block unrelated work.
 - Fatal CSV corruption stops new scheduling and drains active work.
 - Timeout behavior is locally failed and not retried.
-- Failure output is complete before the result returns.
+- Aggregate accounting is complete before the result returns.
 - Connections are reused and gracefully closed.
 - Concurrency and active memory are bounded.
 - The one-million benchmark is explicit, reproducible, and excluded from routine tests.

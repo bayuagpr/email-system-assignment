@@ -22,6 +22,8 @@ Use red–green process tests through the compiled CLI as the public seam. Spawn
 - [ ] The loopback mock is stopped on both success and failure.
 - [ ] Process-level tests verify argument handling, defaults, output channels, exit statuses, and mock shutdown.
 
+The CLI does not expose failed-address-file configuration. Detailed failure export is deferred and must not complicate the focused operator command.
+
 ## Commit
 
 After all acceptance criteria pass, create exactly one ticket-scoped commit:

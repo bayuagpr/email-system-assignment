@@ -1,5 +1,7 @@
 # Interfaces
 
+> Scope update (2026-07-28): detailed failed-recipient export and the `FailureWriter` contract described in legacy sections below are deferred to `OPTIMIZATIONS.md`. Tickets 06–09 implement only constant-space attempted/accepted/failed accounting. `CampaignResult` therefore contains `attempted`, `accepted`, `failed`, and `elapsedMs`; `failurePath`, `appendFailure`, and `closeFailures` are not current interfaces.
+
 ## Why
 
 The sender needs crisp boundaries between the operator, the streaming recipient pipeline, provider-specific transport, outcome accounting, failure output, and the bundled mock. Those boundaries must preserve backpressure and bounded memory while allowing a future real provider adapter to replace the mock without changing campaign logic.
