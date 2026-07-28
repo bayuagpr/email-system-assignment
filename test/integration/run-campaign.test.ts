@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 import { runCampaign } from "../../src/campaign/run-campaign.js"
 
+// Temp directories created by each test, removed in afterEach.
 const temporaryDirectories: string[] = []
 
 afterEach(async () => {
@@ -16,6 +17,10 @@ afterEach(async () => {
 
 describe("run Campaign", () => {
   it("streams one Recipient Set through the loopback HTTP provider", async () => {
+    // Case: happy path through the real HTTP adapter against the local mock.
+    // Steps: three valid rows, one recipient per batch, two in flight.
+    // Assert: all three attempted and accepted, none failed, and elapsedMs
+    //   is a real non-negative measurement.
     const directory = await mkdtemp(join(tmpdir(), "campaign-"))
     temporaryDirectories.push(directory)
     const inputPath = join(directory, "recipients.csv")
@@ -50,6 +55,10 @@ describe("run Campaign", () => {
   })
 
   it("counts an invalid row as failed while later valid recipients continue", async () => {
+    // Case: a malformed email row ahead of a valid one.
+    // Steps: run a two-row CSV through the campaign.
+    // Assert: the invalid row is attempted + failed without provider work,
+    //   and the valid row behind it is still submitted and accepted.
     const directory = await mkdtemp(join(tmpdir(), "campaign-"))
     temporaryDirectories.push(directory)
     const inputPath = join(directory, "recipients.csv")

@@ -3,10 +3,19 @@ import type {
   RecipientInput,
 } from "../domain/types.js"
 
+// Deliberately permissive shape check; the provider stays the authority on
+// deliverability, so only obviously malformed addresses are rejected here.
 const SIMPLE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// RFC 5321 path limit: 64 local-part bytes + "@" + 255 domain bytes.
 const MAX_EMAIL_BYTES = 320
+// Generous ceiling that still stops pathological rows.
 const MAX_NAME_BYTES = 1_024
 
+/**
+ * Validate and normalize one row. Returns a PreparationResult: "invalid"
+ * (keeping the trimmed offending email) or "prepared" with whitespace
+ * trimmed and a blank name resolved to the canonical "there" fallback.
+ */
 export function prepareRecipient(
   input: RecipientInput,
 ): PreparationResult {
@@ -31,6 +40,10 @@ export function prepareRecipient(
   }
 }
 
+/**
+ * Yield one PreparationResult per input row, in order. Invalid rows become
+ * results, never errors, so one bad row never stops the stream.
+ */
 export async function* prepareRecipients(
   inputs: AsyncIterable<RecipientInput>,
 ): AsyncIterable<PreparationResult> {

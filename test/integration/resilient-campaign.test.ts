@@ -15,6 +15,7 @@ import {
 } from "../../src/provider/mock-provider.js"
 import type { ProviderAdapter } from "../../src/provider/submit-batches.js"
 
+// Temp directories and mock servers created per test, cleaned in afterEach.
 const temporaryDirectories: string[] = []
 const mockHandles: MockHandle[] = []
 
@@ -29,12 +30,21 @@ afterEach(async () => {
 
 describe("resilient Campaign lifecycle", () => {
   it("continues after isolated failures and sends fallback Personalization", async () => {
+    // Case: an invalid row and one failed provider request inside an
+    //   otherwise healthy run.
+    // Steps: three rows (one invalid, one blank name, one named); the mock
+    //   fails the first request via the scripted random values and accepts
+    //   the second.
+    // Assert: the invalid row and the failed batch count as failed, the
+    //   second batch is accepted with its own name, the blank name falls
+    //   back to "there", and the provider is closed at the end.
     const inputPath = await recipientSet([
       "email,name",
       "not-an-email,Invalid",
       "ada@example.com,",
       "grace@example.com,Grace",
     ])
+    // Fail the first provider request and accept the second deterministically.
     const randomValues = [0, 1]
     const mock = await testMock({
       failureRate: 0.5,
@@ -77,12 +87,18 @@ describe("resilient Campaign lifecycle", () => {
   })
 
   it("counts a timed-out batch as failed while an unrelated batch succeeds", async () => {
+    // Case: one slow batch times out while a fast unrelated batch succeeds.
+    // Steps: two single-recipient batches in flight; the first mock request
+    //   takes 250ms against a 100ms timeout, the second returns immediately.
+    // Assert: the timed-out batch counts as failed, the other as accepted,
+    //   and both requests were made exactly once (no retry, no blocking).
     const inputPath = await recipientSet([
       "email,name",
       "slow@example.com,Slow",
       "fast@example.com,Fast",
     ])
     const mock = await testMock({
+      // Completion order proves one timeout does not block an unrelated batch.
       latencyMs: (_batch, requestNumber) =>
         requestNumber === 1 ? 250 : 0,
     })
@@ -103,6 +119,12 @@ describe("resilient Campaign lifecycle", () => {
   })
 
   it("drains admitted work before reporting fatal CSV corruption", async () => {
+    // Case: the CSV turns malformed after one valid row.
+    // Steps: batchSize 2 keeps the valid row buffered when the unterminated
+    //   quote on the next row fails the parse.
+    // Assert: the run throws CampaignRunError, yet the buffered row was still
+    //   submitted and accepted first (drain-before-fail), and the input file
+    //   is deletable afterwards — proof the read stream was closed.
     const inputPath = await recipientSet([
       "email,name",
       "ada@example.com,Ada",
@@ -112,6 +134,7 @@ describe("resilient Campaign lifecycle", () => {
     const provider = new HttpProvider(mock.endpoint, 2)
     const config = campaignConfig(inputPath)
     config.maxInFlight = 2
+    // Keep the valid row buffered when the following malformed row is read.
     config.batchSize = 2
 
     await expect(runCampaign(config, provider)).rejects.toMatchObject({
@@ -125,10 +148,15 @@ describe("resilient Campaign lifecycle", () => {
       cause: expect.any(Error),
     })
     expect(mock.requestCount()).toBe(1)
+    // An open read handle would fail this delete (especially on Windows).
     await expect(rm(inputPath)).resolves.toBeUndefined()
   })
 
   it("preserves the fatal input error when provider cleanup also fails", async () => {
+    // Case: provider cleanup throws while a fatal CSV error is in flight.
+    // Steps: same corrupt input as above, but provider.close also fails.
+    // Assert: the original CSV error stays the cause (a cleanup error never
+    //   replaces it) and the partial accounting is still attached.
     const inputPath = await recipientSet([
       "email,name",
       "ada@example.com,Ada",
@@ -141,6 +169,7 @@ describe("resilient Campaign lifecycle", () => {
         httpProvider.submitBatch(batch, options),
       async close() {
         await httpProvider.close()
+        // Layer a cleanup failure over the CSV failure to verify precedence.
         throw new Error("provider cleanup failed")
       },
     }
@@ -162,6 +191,7 @@ describe("resilient Campaign lifecycle", () => {
   })
 })
 
+/** Write lines as a temp recipients.csv and return its path. */
 async function recipientSet(lines: string[]): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "resilient-campaign-"))
   temporaryDirectories.push(directory)
@@ -170,6 +200,7 @@ async function recipientSet(lines: string[]): Promise<string> {
   return inputPath
 }
 
+/** Fast deterministic config; each test tweaks the knobs it exercises. */
 function campaignConfig(inputPath: string): CampaignConfig {
   return {
     inputPath,
@@ -182,6 +213,7 @@ function campaignConfig(inputPath: string): CampaignConfig {
   }
 }
 
+/** Start the mock with optional scripted randomness/latency; register cleanup. */
 async function testMock(options: {
   failureRate?: number
   random?: () => number

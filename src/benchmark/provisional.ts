@@ -18,6 +18,11 @@ import {
   type BatchSubmitter,
 } from "../provider/submit-batches.js"
 
+// Provisional local-loopback benchmark: generate one synthetic CSV, sweep the
+// concurrency levels below against the mock provider, print per-level metrics
+// with a plain-language assessment, and fail the process when any level
+// breaks the healthy-path checks.
+
 const RECIPIENT_COUNT = recipientCount()
 const BATCH_SIZE = 50
 const MOCK_LATENCY_MS = 200
@@ -26,6 +31,7 @@ const TEMPLATE_ID = "promotion-2026"
 const CONCURRENCY_VALUES = [25, 50, 100, 200, 400] as const
 const MATERIAL_LATENCY_RISE = 0.25
 
+/** Recipient count from PROVISIONAL_RECIPIENT_COUNT, defaulting to 100_000. */
 function recipientCount(): number {
   const configured = process.env.PROVISIONAL_RECIPIENT_COUNT
   if (configured === undefined) return 100_000
@@ -39,6 +45,7 @@ function recipientCount(): number {
   return count
 }
 
+/** One concurrency level's measurements, printed as a console.table row. */
 type ProvisionalMetrics = {
   maxInFlight: number
   recipientCount: number
@@ -52,6 +59,7 @@ type ProvisionalMetrics = {
   requestFailures: number
 }
 
+/** BatchSubmitter decorator recording in-flight peaks and request timing. */
 class MeasuredProvider implements BatchSubmitter {
   active = 0
   peakActive = 0
@@ -81,6 +89,7 @@ class MeasuredProvider implements BatchSubmitter {
   }
 }
 
+/** Generate the input CSV once, run every concurrency level, report, assert. */
 async function main(): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "campaign-provisional-"))
   const inputPath = join(directory, "recipients-provisional.csv")
@@ -100,6 +109,7 @@ async function main(): Promise<void> {
   }
 }
 
+/** Run one full campaign at a single concurrency level; return its metrics. */
 async function runOne(
   inputPath: string,
   maxInFlight: number,
@@ -127,6 +137,8 @@ async function runOne(
       measuredProvider,
       { maxInFlight, timeoutMs: REQUEST_TIMEOUT_MS },
     )) {
+      // Tally per settled batch; mirrors CampaignAccumulator semantics for
+      // this all-valid input (keep in sync with src/campaign/).
       attempted += batch.recipients.length
       if (result.status === "completed") {
         const batchAccepted = result.outcomes.filter(
@@ -160,12 +172,14 @@ async function runOne(
   }
 }
 
+/** Print the metrics table plus a plateau/latency/failure assessment. */
 function printReport(results: ProvisionalMetrics[]): void {
   console.log(
     "PROVISIONAL local-loopback benchmark — not production-provider or inbox-delivery performance",
   )
   console.table(results)
 
+  // A level gaining under 10% throughput over the previous one is a plateau.
   const plateauAt = results.find((result, index) => {
     const previous = results[index - 1]
     if (!previous) return false
@@ -201,6 +215,8 @@ function printReport(results: ProvisionalMetrics[]): void {
   )
 }
 
+/** Throw when any level over-admitted, lost or double-counted recipients,
+ * or saw any failure on this supposedly all-healthy path. */
 function assertHealthy(results: ProvisionalMetrics[]): void {
   for (const result of results) {
     if (
@@ -218,6 +234,7 @@ function assertHealthy(results: ProvisionalMetrics[]): void {
   }
 }
 
+// Report the message and exit non-zero instead of crashing with a stack.
 main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : String(error))
   process.exitCode = 1

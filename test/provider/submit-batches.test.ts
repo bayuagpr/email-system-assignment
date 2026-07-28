@@ -11,8 +11,14 @@ import {
 
 describe("submit batches", () => {
   it("bounds active requests while yielding every batch as it completes", async () => {
+    // Case: three batches with inverted completion delays, window of two.
+    // Steps: stream three single-recipient batches through submitBatches.
+    // Assert: never more than two requests active at once, and results are
+    //   yielded in completion order (second, third, first), not admission
+    //   order.
     let active = 0
     let highestActive = 0
+    // Deliberately force completion order to differ from admission order.
     const completionDelay = new Map([
       ["first@example.com", 30],
       ["second@example.com", 5],
@@ -47,6 +53,11 @@ describe("submit batches", () => {
   })
 
   it("releases slots and yields one terminal result for every admitted batch", async () => {
+    // Case: every failure flavor in flight — timeout, provider throw, success.
+    // Steps: stream three batches; the provider times one out, throws for
+    //   another, and accepts the third.
+    // Assert: each admitted batch yields exactly one terminal result (the
+    //   throw becomes "failed") and freed slots admit the remaining work.
     const provider: BatchSubmitter = {
       async submitBatch(batch): Promise<ProviderBatchResult> {
         const email = batch.recipients[0]!.email
@@ -80,6 +91,7 @@ describe("submit batches", () => {
   })
 })
 
+/** Stream of single-recipient batches built from bare names. */
 async function* batches(...names: string[]): AsyncIterable<ProviderBatch> {
   for (const name of names) {
     yield {

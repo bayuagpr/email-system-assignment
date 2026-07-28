@@ -2,6 +2,7 @@ import { createWriteStream } from "node:fs"
 import { Readable, type Writable } from "node:stream"
 import { pipeline } from "node:stream/promises"
 
+/** The destination is exactly one of a file path or an open writable stream. */
 export type GeneratorConfig =
   | { count: number; outputPath: string; output?: never }
   | { count: number; output: Writable; outputPath?: never }
@@ -9,7 +10,11 @@ export type GeneratorConfig =
 /** Synthetic addresses in this domain are authorized only for the local mock. */
 export const LOCAL_MOCK_ONLY_DOMAIN = "maildrop.cc"
 
-/** Generate a local-mock-only Recipient Set with bounded active memory. */
+/**
+ * Generate a local-mock-only Recipient Set with bounded active memory.
+ * Resolves once the CSV is fully flushed to the destination; throws a
+ * RangeError when count is not a nonnegative safe integer.
+ */
 export async function generateRecipients(
   config: GeneratorConfig,
 ): Promise<void> {
@@ -23,6 +28,7 @@ export async function generateRecipients(
   await pipeline(Readable.from(recipientRows(config.count)), output)
 }
 
+/** Yield the header row, then one zero-padded unique customer row per index. */
 async function* recipientRows(count: number): AsyncIterable<string> {
   yield "email,name\n"
 
