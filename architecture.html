@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email Campaign — Architecture (Playable)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/styles/github-dark.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js"></script>
+<style>
+  :root { --bg:#0d1117; --bg2:#161b22; --fg:#e6edf3; --bd:#3d444d; --mut:#a8b1bb; --acc:#79c0ff; --grn:#3fb950; --red:#ff7b72; --ylw:#e3b341; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif; }
+  header { padding:14px 22px; border-bottom:1px solid var(--bd); display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:17px; font-weight:600; }
+  header .sub { color:var(--mut); font-size:12px; }
+  /* Read the full flow before the implementation; side-by-side starts only when both fit. */
+  .layout { display:grid; grid-template-rows:minmax(540px,1fr) minmax(360px,.8fr); height:calc(100vh - 50px); }
+  .left { overflow-y:auto; padding:16px; border-bottom:1px solid var(--bd); display:flex; flex-direction:column; }
+  .right { overflow:hidden; display:flex; flex-direction:column; min-width:0; }
+  /* Keep scrollbars from reading as a white gap between the diagram and source. */
+  .left, .code-body { scrollbar-color:var(--bd) var(--bg); scrollbar-width:thin; }
+  .left::-webkit-scrollbar, .code-body::-webkit-scrollbar { width:8px; height:8px; }
+  .left::-webkit-scrollbar-track, .code-body::-webkit-scrollbar-track { background:var(--bg); }
+  .left::-webkit-scrollbar-thumb, .code-body::-webkit-scrollbar-thumb { background:var(--bd); border-radius:8px; }
+  @media (min-width:1550px) {
+    .layout { grid-template-columns:minmax(1050px,1.15fr) minmax(440px,.85fr); grid-template-rows:1fr; }
+    .left { border-bottom:0; border-right:1px solid var(--bd); }
+  }
+  /* The diagram stage absorbs leftover vertical space so no dead zone opens
+     beside the full-height code pane; auto margins center the SVG without
+     clipping it when the stage is short enough to scroll. */
+  .pipeline-scroll { overflow-x:auto; scrollbar-color:var(--bd) transparent; flex:1; min-height:0; display:flex; flex-direction:column; }
+  /* Keep labels legible instead of shrinking the diagram into a thumbnail. */
+  svg { width:100%; min-width:1050px; height:auto; display:block; margin-block:auto; flex:none; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px 18px; margin:2px 0 12px; color:var(--mut); font-size:12px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .key { width:18px; height:3px; background:var(--bd); }
+  .key.valid { background:var(--grn); }
+  .key.invalid { background:repeating-linear-gradient(90deg,var(--red) 0 5px,transparent 5px 8px); }
+  .key.result { background:var(--acc); }
+  .key.core { background:var(--ylw); }
+  .node rect { fill:#161b22; stroke:#30363d; stroke-width:1.5; rx:7; cursor:pointer; transition:stroke .15s,fill .15s; }
+  /* Throughput-critical nodes for the "1M emails fast" problem; hover/active rules below still win. */
+  .node.core rect { stroke:var(--ylw); }
+  .node:hover rect, .node:focus rect { stroke:var(--acc); }
+  .node:focus { outline:none; }
+  .node.active rect { stroke:var(--acc); stroke-width:2.5; fill:#1c2331; }
+  .node text { fill:var(--fg); font:600 13px -apple-system,sans-serif; text-anchor:middle; pointer-events:none; }
+  .node .desc { fill:var(--mut); font:10px -apple-system,sans-serif; text-anchor:middle; pointer-events:none; }
+  .core-badge { fill:var(--ylw); font:11px -apple-system,sans-serif; text-anchor:middle; pointer-events:none; }
+  .core-note { fill:var(--ylw); font:9px -apple-system,sans-serif; text-anchor:middle; pointer-events:none; opacity:.85; }
+  .path { stroke:#30363d; stroke-width:1.5; fill:none; }
+  .path.valid { stroke:var(--grn); }
+  .path.invalid { stroke:var(--red); stroke-dasharray:5 3; }
+  .path.result { stroke:var(--grn); }
+  .path.result.failed { stroke:var(--red); stroke-dasharray:5 3; }
+  .arrow { fill:#30363d; }
+  .slot { fill:#21262d; stroke:#30363d; stroke-width:1; }
+  .slot.active { fill:#1f6f3b33; stroke:var(--grn); }
+  .slot.waiting { fill:#d2992233; stroke:var(--ylw); }
+  .dot { transition:none; }
+  .dot.valid { fill:var(--grn); }
+  .dot.invalid { fill:var(--red); }
+  .dot.result { fill:var(--ylw); }
+  .dot.accepted { fill:var(--grn); }
+  .dot.failed { fill:var(--red); }
+  .batch-rect { fill:#1f6feb44; stroke:var(--acc); stroke-width:1.5; rx:4; }
+  .batch-rect.failed { stroke:var(--red); fill:#f8514922; }
+  .batch-text { fill:var(--fg); font:600 11px ui-monospace,monospace; text-anchor:middle; pointer-events:none; }
+  .counter-text { fill:var(--mut); font:11px ui-monospace,monospace; text-anchor:middle; }
+  /* Controls */
+  .controls { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; padding:12px 0; border-top:1px solid var(--bd); margin-top:8px; }
+  .controls button { background:var(--bg2); color:var(--fg); border:1px solid var(--bd); border-radius:6px; padding:6px 14px; font:13px inherit; cursor:pointer; }
+  .controls button:hover { border-color:var(--acc); }
+  button:focus-visible, input:focus-visible, .chip:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  button:disabled, input:disabled { opacity:.45; cursor:not-allowed; }
+  .controls button.play { background:#1f6f3b; border-color:#2ea043; color:#f0f6fc; }
+  .controls button.play:hover { background:#2ea043; }
+  .ctrl-group { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--mut); }
+  .ctrl-group label { cursor:help; }
+  .ctrl-group input[type=range] { width:90px; accent-color:var(--acc); }
+  .ctrl-group .val { font:600 12px ui-monospace,monospace; color:var(--fg); min-width:28px; }
+  /* Stats */
+  .stats { display:flex; gap:12px; flex-wrap:wrap; padding:12px 0; border-top:1px solid var(--bd); }
+  .stat { background:var(--bg2); border:1px solid var(--bd); border-radius:6px; padding:6px 14px; min-width:80px; }
+  .stat .label { font:10px -apple-system,sans-serif; color:var(--mut); text-transform:uppercase; letter-spacing:.05em; }
+  .stat .value { font:600 18px ui-monospace,monospace; }
+  .stat.accepted .value { color:var(--grn); }
+  .stat.failed .value { color:var(--red); }
+  .stat.active .value { color:var(--acc); }
+  .stat.done .value { color:var(--ylw); }
+  /* Code panel */
+  .code-header { padding:10px 16px; border-bottom:1px solid var(--bd); display:flex; align-items:center; gap:8px; background:var(--bg2); }
+  .code-header .file { font:600 13px ui-monospace,monospace; color:var(--acc); }
+  .code-header .desc { font:12px -apple-system,sans-serif; color:var(--mut); }
+  .code-body { flex:1; overflow:auto; padding:0; background:#0d1117; }
+  .code-body pre { margin:0; padding:12px 16px; }
+  .code-body code { font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .code-body .hljs { background:transparent; padding:0; }
+  /* Component sidebar */
+  .sidebar-title { font:11px -apple-system,sans-serif; color:var(--mut); text-transform:uppercase; letter-spacing:.06em; margin:14px 0 6px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { background:var(--bg2); color:var(--fg); border:1px solid var(--bd); border-radius:5px; padding:4px 10px; font:12px inherit; cursor:pointer; }
+  .chip:hover { border-color:var(--acc); }
+  .chip.active { border-color:var(--acc); background:#1c2331; }
+  footer { padding:8px 22px; border-top:1px solid var(--bd); color:var(--mut); font-size:11px; }
+  @media (max-width:1100px){ .layout{ height:auto; } .right{ height:55vh; min-height:420px; } }
+  @media (prefers-reduced-motion:reduce){ * { scroll-behavior:auto!important; transition:none!important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Email Campaign Sender — Playable Architecture</h1>
+  <span class="sub">Click any node to see its source · Press play to watch recipients flow through the bounded-concurrency pipeline</span>
+</header>
+<div class="layout">
+<div class="left">
+
+<div class="legend" aria-label="Flow legend">
+  <span><i class="key"></i>normal flow</span><span><i class="key valid"></i>valid recipients</span>
+  <span><i class="key invalid"></i>invalid / failed</span><span><i class="key result"></i>accepted provider outcome</span>
+  <span><strong>B</strong> recipients per batch</span><span><strong>C</strong> concurrent requests</span>
+  <span><i class="key core"></i>core for 1M fast: throughput ≈ C × B ÷ latency</span>
+</div>
+<div class="pipeline-scroll" tabindex="0" aria-label="Scrollable campaign pipeline diagram">
+<svg id="pipeline" viewBox="0 0 1200 440" role="img" aria-label="Recipients stream from CSV through validation, batching, concurrency gate, HTTP provider, accounting, and final result">
+  <!-- Paths -->
+  <g class="paths">
+    <line class="path" x1="120" y1="90" x2="158" y2="90"/>
+    <polygon class="arrow" points="158,86 166,90 158,94"/>
+    <line class="path" x1="260" y1="90" x2="298" y2="90"/>
+    <polygon class="arrow" points="298,86 306,90 298,94"/>
+    <line class="path valid" x1="410" y1="90" x2="448" y2="90"/>
+    <polygon class="arrow" points="448,86 456,90 448,94"/>
+    <line class="path" x1="540" y1="90" x2="578" y2="90"/>
+    <polygon class="arrow" points="578,86 586,90 578,94"/>
+    <line class="path" x1="762" y1="90" x2="793" y2="90"/>
+    <polygon class="arrow" points="793,86 801,90 793,94"/>
+    <line class="path" x1="885" y1="90" x2="908" y2="90"/>
+    <polygon class="arrow" points="908,86 916,90 908,94"/>
+    <line class="path" x1="990" y1="90" x2="1028" y2="90"/>
+    <polygon class="arrow" points="1028,86 1036,90 1028,94"/>
+    <path class="path invalid" d="M 355 115 Q 450 200 650 335"/>
+    <polygon class="arrow" points="645,330 652,340 638,338"/>
+    <!-- Terminal outcomes return to accounting on separate, labeled lanes. -->
+    <line class="path result" x1="1065" y1="115" x2="780" y2="310"/>
+    <polygon class="arrow" points="784,300 780,310 790,307"/>
+    <line class="path result failed" x1="1105" y1="115" x2="700" y2="310"/>
+    <polygon class="arrow" points="704,300 700,310 710,307"/>
+    <line class="path" x1="830" y1="360" x2="918" y2="360"/>
+    <polygon class="arrow" points="918,356 926,360 918,364"/>
+  </g>
+
+  <!-- Nodes -->
+  <g class="node" data-id="csv" onclick="showCode('csv')">
+    <rect x="40" y="65" width="80" height="50" rx="7"/>
+    <text x="80" y="88">CSV</text>
+    <text class="desc" x="80" y="104">email,name</text>
+  </g>
+  <g class="node" data-id="source" onclick="showCode('source')">
+    <rect x="160" y="65" width="100" height="50" rx="7"/>
+    <text x="210" y="88">Source</text>
+    <text class="desc" x="210" y="104">stream CSV</text>
+  </g>
+  <g class="node" data-id="prepare" onclick="showCode('prepare')">
+    <rect x="300" y="65" width="110" height="50" rx="7"/>
+    <text x="355" y="88">Prepare</text>
+    <text class="desc" x="355" y="104">validate + name</text>
+  </g>
+  <g class="node core" data-id="batcher" onclick="showCode('batcher')">
+    <rect x="450" y="65" width="90" height="50" rx="7"/>
+    <text x="495" y="88">Batcher</text>
+    <text class="desc" x="495" y="104">size B</text>
+    <text class="core-badge" x="532" y="77">★</text>
+    <text class="core-note" x="495" y="132">1M rows → 1M/B requests</text>
+  </g>
+  <g class="node core" data-id="gate" onclick="showCode('gate')">
+    <rect x="580" y="55" width="182" height="70" rx="7"/>
+    <text x="671" y="76">Gate</text>
+    <text class="desc" x="671" y="90">≤ C in-flight</text>
+    <g id="gate-slots"></g>
+    <text class="core-badge" x="752" y="67">★</text>
+    <text class="core-note" x="671" y="140">C requests at once</text>
+  </g>
+  <g class="node" data-id="adapter" onclick="showCode('adapter')">
+    <rect x="795" y="65" width="90" height="50" rx="7"/>
+    <text x="840" y="88">Adapter</text>
+    <text class="desc" x="840" y="104">HTTP POST</text>
+  </g>
+  <g class="node core" data-id="pool" onclick="showCode('pool')">
+    <rect x="910" y="65" width="80" height="50" rx="7"/>
+    <text x="950" y="88">Pool</text>
+    <text class="desc" x="950" y="104">Undici</text>
+    <text class="core-badge" x="982" y="77">★</text>
+    <text class="core-note" x="950" y="132">keep-alive reuse</text>
+  </g>
+  <g class="node" data-id="provider" onclick="showCode('provider')">
+    <rect x="1030" y="65" width="110" height="50" rx="7"/>
+    <text x="1085" y="88">Provider</text>
+    <text class="desc" x="1085" y="104">mock / real</text>
+  </g>
+  <g class="node" data-id="accumulator" onclick="showCode('accumulator')">
+    <rect x="650" y="310" width="180" height="70" rx="7"/>
+    <text x="740" y="333">Accumulator</text>
+    <text class="desc" x="740" y="347">O(1) counts</text>
+    <text class="counter-text" id="acc-text" x="740" y="370">attempted:0 accepted:0 failed:0</text>
+  </g>
+  <g class="node" data-id="result" onclick="showCode('result')">
+    <rect x="920" y="335" width="120" height="50" rx="7"/>
+    <text x="980" y="358">Result</text>
+    <text class="desc" x="980" y="372">exit status</text>
+  </g>
+
+  <!-- Animation layer -->
+  <g id="anim"></g>
+</svg>
+</div>
+
+<div class="controls" aria-label="Simulation controls">
+  <button class="play" id="btn-play" onclick="togglePlay()">▶ Play</button>
+  <button onclick="resetSim()">↻ Reset</button>
+  <div class="ctrl-group"><label for="ctrl-speed">speed</label><input type="range" id="ctrl-speed" min="0.5" max="6" step="0.5" value="1.5" oninput="updateCtrl()"><span class="val" id="val-speed">1.5×</span></div>
+  <div class="ctrl-group"><label for="ctrl-b" title="Recipients grouped into one provider request">batch size (B)</label><input class="run-config" type="range" id="ctrl-b" min="2" max="20" step="1" value="6" oninput="updateCtrl()"><span class="val" id="val-b">6</span></div>
+  <div class="ctrl-group"><label for="ctrl-c" title="Maximum provider requests active at once">concurrency (C)</label><input class="run-config" type="range" id="ctrl-c" min="1" max="8" step="1" value="3" oninput="updateCtrl()"><span class="val" id="val-c">3</span></div>
+  <div class="ctrl-group"><label for="ctrl-total">recipients</label><input class="run-config" type="range" id="ctrl-total" min="10" max="200" step="10" value="60" oninput="updateCtrl()"><span class="val" id="val-total">60</span></div>
+  <div class="ctrl-group"><label for="ctrl-latency">provider latency</label><input class="run-config" type="range" id="ctrl-latency" min="200" max="2000" step="100" value="900" oninput="updateCtrl()"><span class="val" id="val-latency">900ms</span></div>
+  <div class="ctrl-group"><label for="ctrl-invalid" title="Rows rejected before provider submission">invalid rows</label><input class="run-config" type="range" id="ctrl-invalid" min="0" max="30" step="1" value="12" oninput="updateCtrl()"><span class="val" id="val-invalid">12%</span></div>
+  <div class="ctrl-group"><label for="ctrl-failure" title="Provider requests that fail as a whole batch">provider failures</label><input class="run-config" type="range" id="ctrl-failure" min="0" max="30" step="1" value="5" oninput="updateCtrl()"><span class="val" id="val-failure">5%</span></div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="label">Attempted</div><div class="value" id="st-attempted">0</div></div>
+  <div class="stat accepted"><div class="label">Accepted</div><div class="value" id="st-accepted">0</div></div>
+  <div class="stat failed"><div class="label">Failed</div><div class="value" id="st-failed">0</div></div>
+  <div class="stat active"><div class="label">In-flight</div><div class="value" id="st-active">0</div></div>
+  <div class="stat"><div class="label">Elapsed</div><div class="value" id="st-elapsed">0ms</div></div>
+  <div class="stat done"><div class="label">Status</div><div class="value" id="st-status">idle</div></div>
+</div>
+
+<div class="sidebar-title">Other components</div>
+<div class="chips">
+  <button class="chip" onclick="showCode('cli')">CLI</button>
+  <button class="chip" onclick="showCode('runcampaign')">runCampaign</button>
+  <button class="chip" onclick="showCode('generator')">Generator</button>
+</div>
+
+</div>
+<div class="right">
+  <div class="code-header">
+    <span class="file" id="code-file">src/campaign/run-campaign.ts</span>
+    <span class="desc" id="code-desc">Compose the pipeline into one resilient lifecycle</span>
+  </div>
+  <div class="code-body">
+    <pre><code id="code-content" class="language-typescript"></code></pre>
+  </div>
+</div>
+</div>
+<footer>Playable architecture view · code inlined from src/ at generation time · regenerate with: node gen-arch.cjs · read-only — not for decisions without source docs</footer>
+
+<script>
+var CODE = {"source":{"path":"src/recipient/read-recipients.ts","code":"import { createReadStream } from \"node:fs\"\nimport { parse } from \"csv-parse\"\nimport type { RecipientInput } from \"../domain/types.js\"\n\n/**\n * Stream a Recipient Set CSV as one RecipientInput per data row, in file\n * order. Malformed input terminates the iteration with an error rather than\n * being skipped or reshaped; a missing column instead surfaces as an invalid\n * preparation downstream.\n */\nexport async function* readRecipients(\n  inputPath: string,\n): AsyncIterable<RecipientInput> {\n  const records = createReadStream(inputPath).pipe(\n    parse({\n      // Row boundaries must remain trustworthy: malformed input terminates the\n      // stream instead of being skipped or silently reshaped.\n      columns: true,\n      bom: true,\n      skip_empty_lines: true,\n      skip_records_with_error: false,\n      relax_column_count: false,\n      max_record_size: 4_096,\n      trim: true,\n    }),\n  )\n\n  for await (const record of records) {\n    // columns:true keyed each row by the header; a missing email column\n    // becomes \"\" (preparation rejects it) and a missing name stays absent.\n    const row = record as Record<string, string>\n    yield row.name === undefined\n      ? { email: row.email ?? \"\" }\n      : { email: row.email ?? \"\", name: row.name }\n  }\n}\n"},"prepare":{"path":"src/recipient/prepare-recipient.ts","code":"import type {\n  PreparationResult,\n  RecipientInput,\n} from \"../domain/types.js\"\n\n// Deliberately permissive shape check; the provider stays the authority on\n// deliverability, so only obviously malformed addresses are rejected here.\nconst SIMPLE_EMAIL = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/\n// RFC 5321 path limit: 64 local-part bytes + \"@\" + 255 domain bytes.\nconst MAX_EMAIL_BYTES = 320\n// Generous ceiling that still stops pathological rows.\nconst MAX_NAME_BYTES = 1_024\n\n/**\n * Validate and normalize one row. Returns a PreparationResult: \"invalid\"\n * (keeping the trimmed offending email) or \"prepared\" with whitespace\n * trimmed and a blank name resolved to the canonical \"there\" fallback.\n */\nexport function prepareRecipient(\n  input: RecipientInput,\n): PreparationResult {\n  const email = input.email.trim()\n  const name = input.name?.trim() ?? \"\"\n\n  if (\n    !SIMPLE_EMAIL.test(email) ||\n    Buffer.byteLength(email, \"utf8\") > MAX_EMAIL_BYTES ||\n    Buffer.byteLength(name, \"utf8\") > MAX_NAME_BYTES\n  ) {\n    return { status: \"invalid\", rawEmail: email }\n  }\n\n  return {\n    status: \"prepared\",\n    recipient: {\n      email,\n      resolvedName: name || \"there\",\n    },\n    usedNameFallback: name.length === 0,\n  }\n}\n\n/**\n * Yield one PreparationResult per input row, in order. Invalid rows become\n * results, never errors, so one bad row never stops the stream.\n */\nexport async function* prepareRecipients(\n  inputs: AsyncIterable<RecipientInput>,\n): AsyncIterable<PreparationResult> {\n  for await (const input of inputs) {\n    yield prepareRecipient(input)\n  }\n}\n"},"batcher":{"path":"src/recipient/batch-recipients.ts","code":"import type {\n  PreparedRecipient,\n  ProviderBatch,\n} from \"../domain/types.js\"\n\n/**\n * Group recipients into fixed-size provider batches. Yields one ProviderBatch\n * per full batch plus the final partial batch, preserving input order. If the\n * source fails, the already-buffered partial batch is yielded before the\n * original error is rethrown.\n */\nexport async function* batchRecipients(\n  recipients: AsyncIterable<PreparedRecipient>,\n  batchSize: number,\n  templateId: string,\n): AsyncIterable<ProviderBatch> {\n  let batch: PreparedRecipient[] = []\n  let sourceError: unknown\n\n  try {\n    for await (const recipient of recipients) {\n      batch.push(recipient)\n      if (batch.length === batchSize) {\n        yield { templateId, recipients: batch }\n        batch = []\n      }\n    }\n  } catch (error) {\n    sourceError = error\n  }\n\n  // Rows parsed before a later source failure are already admitted work. Flush\n  // that trustworthy partial batch before propagating the original failure.\n  if (batch.length > 0) {\n    yield { templateId, recipients: batch }\n  }\n\n  if (sourceError !== undefined) throw sourceError\n}\n"},"gate":{"path":"src/provider/submit-batches.ts","code":"import type {\n  ProviderBatch,\n  ProviderBatchResult,\n} from \"../domain/types.js\"\n\n/** Minimal provider contract: submit one batch, resolve its terminal result. */\nexport type BatchSubmitter = {\n  submitBatch(\n    batch: ProviderBatch,\n    options: { timeoutMs: number },\n  ): Promise<ProviderBatchResult>\n}\n\n/** A BatchSubmitter with managed resources to release after a run. */\nexport type ProviderAdapter = BatchSubmitter & {\n  close(): Promise<void>\n}\n\n/** One admitted batch paired with its terminal provider result. */\nexport type SubmittedBatch = {\n  batch: ProviderBatch\n  result: ProviderBatchResult\n}\n\n/** Settles with its own identity so the Promise.race winner can be removed\n * from the active set regardless of completion order. */\ntype ActiveSubmission = Promise<\n  SubmittedBatch & { submission: ActiveSubmission }\n>\n\n/**\n * Submit a batch stream with bounded concurrency. Admission window: at most\n * maxInFlight submissions are active at once. Each settled submission is\n * yielded in completion order (not admission order) and its slot is refilled\n * from the source. Yields exactly one SubmittedBatch per admitted batch;\n * source errors and consumer cancellation drain already-admitted work before\n * propagating. Throws a RangeError when maxInFlight is not a positive safe\n * integer.\n */\nexport async function* submitBatches(\n  batches: AsyncIterable<ProviderBatch>,\n  provider: BatchSubmitter,\n  options: { maxInFlight: number; timeoutMs: number },\n): AsyncIterable<SubmittedBatch> {\n  if (!Number.isSafeInteger(options.maxInFlight) || options.maxInFlight < 1) {\n    throw new RangeError(\"maxInFlight must be a positive safe integer\")\n  }\n\n  const iterator = batches[Symbol.asyncIterator]()\n  const active = new Set<ActiveSubmission>()\n  let inputComplete = false\n  let sourceError: unknown\n\n  const admitOne = async (): Promise<void> => {\n    let next: IteratorResult<ProviderBatch>\n    try {\n      next = await iterator.next()\n    } catch (error) {\n      inputComplete = true\n      sourceError = error\n      return\n    }\n    if (next.done) {\n      inputComplete = true\n      return\n    }\n\n    const batch = next.value\n    // Assigned synchronously below, before the .then closure can ever run.\n    let submission!: ActiveSubmission\n    // Carry the promise through its own result so the exact settled entry can\n    // be removed after Promise.race, regardless of completion order.\n    submission = provider\n      .submitBatch(batch, { timeoutMs: options.timeoutMs })\n      .catch((): ProviderBatchResult => ({ status: \"failed\" }))\n      .then((result) => ({ batch, result, submission }))\n    active.add(submission)\n  }\n\n  try {\n    // Prime the window: admit until the source dries up or maxInFlight are\n    // active. Awaiting admitOne keeps at most one source read pending, so\n    // source backpressure and errors stay ordered.\n    while (!inputComplete && active.size < options.maxInFlight) {\n      await admitOne()\n    }\n\n    // Race the active set: yield each completion, then refill its freed slot.\n    while (active.size > 0) {\n      const completed = await Promise.race(active)\n      active.delete(completed.submission)\n      yield { batch: completed.batch, result: completed.result }\n\n      if (!inputComplete) {\n        await admitOne()\n      }\n    }\n\n    // A source error stops admission, but every request already admitted above\n    // is drained and yielded before that error reaches the campaign runner.\n    if (sourceError !== undefined) throw sourceError\n  } finally {\n    // Consumer cancellation also settles active work and closes the upstream\n    // iterator; when both fail, the original source error remains primary.\n    await Promise.allSettled(active)\n    try {\n      await iterator.return?.()\n    } catch (error) {\n      if (sourceError === undefined) throw error\n    }\n  }\n}\n"},"adapter":{"path":"src/provider/http-provider.ts","code":"import { Pool } from \"undici\"\nimport type {\n  ProviderBatch,\n  ProviderBatchResult,\n} from \"../domain/types.js\"\nimport type { ProviderAdapter } from \"./submit-batches.js\"\n\n/** ProviderAdapter over an undici connection pool sized to maxInFlight. */\nexport class HttpProvider implements ProviderAdapter {\n  readonly #pool: Pool\n\n  constructor(endpoint: string, maxInFlight: number) {\n    this.#pool = new Pool(endpoint, { connections: maxInFlight })\n  }\n\n  /**\n   * POST one batch and map the exchange to a terminal ProviderBatchResult:\n   * \"completed\" with the provider's ordered outcomes, \"failed\" for non-2xx\n   * responses, malformed payloads, or connection errors, and \"timed-out\"\n   * when the local deadline fires. Never retries (see catch below).\n   */\n  async submitBatch(\n    batch: ProviderBatch,\n    options: { timeoutMs: number },\n  ): Promise<ProviderBatchResult> {\n    const signal = AbortSignal.timeout(options.timeoutMs)\n\n    try {\n      const response = await this.#pool.request({\n        path: \"/v1/batches\",\n        method: \"POST\",\n        headers: { \"content-type\": \"application/json\" },\n        body: JSON.stringify(batch),\n        signal,\n      })\n\n      if (response.statusCode < 200 || response.statusCode >= 300) {\n        // Consuming the body releases this connection back to Undici's pool.\n        await response.body.dump()\n        return { status: \"failed\" }\n      }\n\n      // Outcomes are positional, so a missing or short list cannot be mapped\n      // to recipients and the whole batch counts as failed.\n      const payload = (await response.body.json()) as {\n        outcomes?: Array<\"accepted\" | \"failed\">\n      }\n      if (\n        !Array.isArray(payload.outcomes) ||\n        payload.outcomes.length !== batch.recipients.length\n      ) {\n        return { status: \"failed\" }\n      }\n\n      return { status: \"completed\", outcomes: payload.outcomes }\n    } catch {\n      // A local deadline cannot prove whether the remote side accepted work, so\n      // callers receive a terminal timeout and deliberately do not retry here.\n      if (signal.aborted) return { status: \"timed-out\" }\n      return { status: \"failed\" }\n    }\n  }\n\n  /** Drain the pool; resolves after in-flight requests have settled. */\n  async close(): Promise<void> {\n    await this.#pool.close()\n  }\n}\n"},"pool":{"path":"src/provider/http-provider.ts","code":"import { Pool } from \"undici\"\nimport type {\n  ProviderBatch,\n  ProviderBatchResult,\n} from \"../domain/types.js\"\nimport type { ProviderAdapter } from \"./submit-batches.js\"\n\n/** ProviderAdapter over an undici connection pool sized to maxInFlight. */\nexport class HttpProvider implements ProviderAdapter {\n  readonly #pool: Pool\n\n  constructor(endpoint: string, maxInFlight: number) {\n    this.#pool = new Pool(endpoint, { connections: maxInFlight })\n  }\n\n  /**\n   * POST one batch and map the exchange to a terminal ProviderBatchResult:\n   * \"completed\" with the provider's ordered outcomes, \"failed\" for non-2xx\n   * responses, malformed payloads, or connection errors, and \"timed-out\"\n   * when the local deadline fires. Never retries (see catch below).\n   */\n  async submitBatch(\n    batch: ProviderBatch,\n    options: { timeoutMs: number },\n  ): Promise<ProviderBatchResult> {\n    const signal = AbortSignal.timeout(options.timeoutMs)\n\n    try {\n      const response = await this.#pool.request({\n        path: \"/v1/batches\",\n        method: \"POST\",\n        headers: { \"content-type\": \"application/json\" },\n        body: JSON.stringify(batch),\n        signal,\n      })\n\n      if (response.statusCode < 200 || response.statusCode >= 300) {\n        // Consuming the body releases this connection back to Undici's pool.\n        await response.body.dump()\n        return { status: \"failed\" }\n      }\n\n      // Outcomes are positional, so a missing or short list cannot be mapped\n      // to recipients and the whole batch counts as failed.\n      const payload = (await response.body.json()) as {\n        outcomes?: Array<\"accepted\" | \"failed\">\n      }\n      if (\n        !Array.isArray(payload.outcomes) ||\n        payload.outcomes.length !== batch.recipients.length\n      ) {\n        return { status: \"failed\" }\n      }\n\n      return { status: \"completed\", outcomes: payload.outcomes }\n    } catch {\n      // A local deadline cannot prove whether the remote side accepted work, so\n      // callers receive a terminal timeout and deliberately do not retry here.\n      if (signal.aborted) return { status: \"timed-out\" }\n      return { status: \"failed\" }\n    }\n  }\n\n  /** Drain the pool; resolves after in-flight requests have settled. */\n  async close(): Promise<void> {\n    await this.#pool.close()\n  }\n}\n"},"provider":{"path":"src/provider/mock-provider.ts","code":"import { createServer, type Server } from \"node:http\"\nimport { setTimeout as delay } from \"node:timers/promises\"\nimport type { ProviderBatch } from \"../domain/types.js\"\n\n/** Live mock server: base URL for clients plus test-inspection accessors. */\nexport type MockHandle = {\n  endpoint: string\n  server: Server\n  requestCount(): number\n  receivedBatches(): readonly ProviderBatch[]\n}\n\n/**\n * Start a loopback HTTP server simulating the provider's POST /v1/batches:\n * one fixed template, configurable latency and failure rate, one \"accepted\"\n * outcome per recipient. Resolves the MockHandle once the port is bound.\n */\nexport async function startMock(config: {\n  templateId: string\n  latencyMs:\n    | number\n    | ((batch: ProviderBatch, requestNumber: number) => number)\n  failureRate: number\n  random?: () => number\n}): Promise<MockHandle> {\n  let requestCount = 0\n  const receivedBatches: ProviderBatch[] = []\n  const server = createServer(async (request, response) => {\n    // Only the provider's batch endpoint exists; everything else 404s.\n    if (request.method !== \"POST\" || request.url !== \"/v1/batches\") {\n      response.writeHead(404).end()\n      return\n    }\n    requestCount += 1\n\n    // Buffer the whole request body before parsing it as one batch.\n    const chunks: Buffer[] = []\n    for await (const chunk of request) {\n      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))\n    }\n\n    let batch: ProviderBatch\n    try {\n      batch = JSON.parse(Buffer.concat(chunks).toString(\"utf8\")) as ProviderBatch\n    } catch {\n      response.writeHead(400).end()\n      return\n    }\n    // Record every parseable send, even ones the validation below rejects.\n    receivedBatches.push(batch)\n\n    // Injectable latency and randomness make failure and ordering scenarios\n    // deterministic in tests while retaining realistic defaults in benchmarks.\n    const latencyMs =\n      typeof config.latencyMs === \"function\"\n        ? config.latencyMs(batch, requestCount)\n        : config.latencyMs\n    await delay(latencyMs)\n\n    if (batch.templateId !== config.templateId) {\n      response.writeHead(404).end()\n      return\n    }\n    if (!Array.isArray(batch.recipients)) {\n      response.writeHead(400).end()\n      return\n    }\n    // Roll (injectable) randomness against the failure rate to simulate 503s.\n    if ((config.random ?? Math.random)() < config.failureRate) {\n      response.writeHead(503).end()\n      return\n    }\n\n    // Healthy path: accept every recipient, in submission order.\n    response.writeHead(200, { \"content-type\": \"application/json\" })\n    response.end(\n      JSON.stringify({\n        outcomes: batch.recipients.map(() => \"accepted\"),\n      }),\n    )\n  })\n\n  // Bind an ephemeral loopback port; resolve only once listening (or fail).\n  await new Promise<void>((resolve, reject) => {\n    server.once(\"error\", reject)\n    server.listen(0, \"127.0.0.1\", () => {\n      server.off(\"error\", reject)\n      resolve()\n    })\n  })\n\n  const address = server.address()\n  if (address === null || typeof address === \"string\") {\n    throw new Error(\"Mock provider did not bind to a TCP port\")\n  }\n\n  return {\n    endpoint: `http://127.0.0.1:${address.port}`,\n    server,\n    requestCount: () => requestCount,\n    receivedBatches: () => receivedBatches,\n  }\n}\n\n/** Stop accepting connections and abort delayed in-flight mock requests. */\nexport async function stopMock(handle: MockHandle): Promise<void> {\n  await new Promise<void>((resolve, reject) => {\n    handle.server.close((error) => {\n      if (error) reject(error)\n      else resolve()\n    })\n    // Abort delayed mock requests so they cannot leak handles between tests.\n    handle.server.closeAllConnections()\n  })\n}\n"},"accumulator":{"path":"src/campaign/campaign-accumulator.ts","code":"import type {\n  CampaignResult,\n  PreparationResult,\n  ProviderBatch,\n  ProviderBatchResult,\n} from \"../domain/types.js\"\n\n/**\n * Running campaign tally with one invariant: once every prepared recipient is\n * settled, attempted === accepted + failed. toCampaignResult enforces it.\n */\nexport class CampaignAccumulator {\n  #attempted = 0\n  #accepted = 0\n  #failed = 0\n\n  /** Count one parsed row; an invalid row fails immediately, with no provider\n   * work, while a prepared row awaits its batch outcome to become terminal. */\n  recordPreparation(result: PreparationResult): void {\n    // A parsed row becomes attempted before asynchronous provider work begins.\n    // Its accepted/failed terminal state may therefore be recorded later.\n    this.#attempted += 1\n    if (result.status === \"invalid\") {\n      this.#failed += 1\n    }\n  }\n\n  /** Fold one terminal batch result into the tally, mapping ordered outcomes\n   * to recipients by position. */\n  recordBatch(\n    batch: ProviderBatch,\n    result: ProviderBatchResult,\n  ): void {\n    if (\n      result.status !== \"completed\" ||\n      result.outcomes.length !== batch.recipients.length\n    ) {\n      // Without one ordered outcome per recipient, individual results cannot be\n      // mapped safely, so the entire batch receives exactly one failed outcome.\n      this.#failed += batch.recipients.length\n      return\n    }\n\n    for (const outcome of result.outcomes) {\n      if (outcome === \"accepted\") this.#accepted += 1\n      else this.#failed += 1\n    }\n  }\n\n  /** Return the final CampaignResult; throws while any attempt is unsettled. */\n  toCampaignResult(elapsedMs: number): CampaignResult {\n    // Never publish partial accounting while prepared recipients are unsettled.\n    if (this.#attempted !== this.#accepted + this.#failed) {\n      throw new Error(\"Campaign accounting is incomplete\")\n    }\n\n    return {\n      attempted: this.#attempted,\n      accepted: this.#accepted,\n      failed: this.#failed,\n      elapsedMs,\n    }\n  }\n}\n"},"result":{"path":"src/domain/types.ts","code":"// Domain language is defined in CONTEXT.md; these types are its code embodiment.\n\n/** Everything one campaign run needs, from input file to provider behavior. */\nexport type CampaignConfig = {\n  inputPath: string\n  templateId: string\n  batchSize: number\n  maxInFlight: number\n  requestTimeoutMs: number\n  // Mock-simulation knobs: consumed only when no real provider is injected\n  // and the run falls back to the built-in local mock provider.\n  providerLatencyMs: number\n  failureRate: number\n}\n\n/** CLI fallback values, tuned for the local mock demonstration. */\nexport const DEFAULTS = {\n  batchSize: 50,\n  maxInFlight: 100,\n  requestTimeoutMs: 30_000,\n  providerLatencyMs: 200,\n  failureRate: 0,\n} as const\n\n/**\n * Final accounting of one run. attempted always equals accepted + failed;\n * elapsedMs measures campaign processing only, excluding provider setup.\n */\nexport type CampaignResult = {\n  attempted: number\n  accepted: number\n  failed: number\n  elapsedMs: number\n}\n\n/** One raw CSV row; name is absent when the input has no name column. */\nexport type RecipientInput = {\n  email: string\n  name?: string\n}\n\n/** Validated recipient with the canonical Personalization already resolved. */\nexport type PreparedRecipient = {\n  email: string\n  resolvedName: string\n}\n\n/**\n * Outcome of preparing one row, recorded for every parsed row so preparation\n * never throws on bad data: \"prepared\" carries the deliverable recipient,\n * \"invalid\" keeps the offending email for accounting.\n */\nexport type PreparationResult =\n  | {\n      status: \"prepared\"\n      recipient: PreparedRecipient\n      // Recorded for fallback accounting (PRD); not yet consumed by delivery.\n      usedNameFallback: boolean\n    }\n  | {\n      status: \"invalid\"\n      rawEmail: string\n    }\n\n/** One provider request: the shared template plus its ordered recipients. */\nexport type ProviderBatch = {\n  templateId: string\n  recipients: PreparedRecipient[]\n}\n\n/**\n * Terminal result of one submission; outcomes map to recipients by array\n * position. \"timed-out\" means the remote outcome is unknowable, so the sender\n * deliberately never retries. Any non-\"completed\" result fails every\n * recipient in the batch.\n */\nexport type ProviderBatchResult =\n  | { status: \"completed\"; outcomes: Array<\"accepted\" | \"failed\"> }\n  | { status: \"failed\" }\n  | { status: \"timed-out\" }\n"},"cli":{"path":"src/cli/campaign.ts","code":"import { resolve } from \"node:path\"\nimport { parseArgs } from \"node:util\"\nimport {\n  CampaignRunError,\n  runCampaign,\n} from \"../campaign/run-campaign.js\"\nimport { DEFAULTS, type CampaignConfig } from \"../domain/types.js\"\n\n// CLI entry: parse --flag value pairs into a CampaignConfig, run the\n// campaign, print the CampaignResult as JSON, exit non-zero on any error.\n\n/** Require a nonempty value for an operator option. */\nfunction requiredOption(\n  values: Record<string, string | undefined>,\n  name: string,\n): string {\n  const value = values[name]\n  if (!value) throw new Error(`Missing required option --${name}`)\n  return value\n}\n\n/** Numeric flag parsed as a finite number; fallback when absent. */\nfunction numberOption(\n  values: Record<string, string | undefined>,\n  name: string,\n  fallback: number,\n  isAllowed: (value: number) => boolean,\n): number {\n  const raw = values[name]\n  if (raw === undefined) return fallback\n  const value = Number(raw)\n  if (!Number.isFinite(value) || !isAllowed(value)) {\n    throw new Error(`Invalid --${name}: ${raw}`)\n  }\n  return value\n}\n\nasync function main(): Promise<void> {\n  const { values } = parseArgs({\n    options: {\n      input: { type: \"string\" },\n      template: { type: \"string\" },\n      \"batch-size\": { type: \"string\" },\n      \"max-in-flight\": { type: \"string\" },\n      \"request-timeout-ms\": { type: \"string\" },\n      \"provider-latency-ms\": { type: \"string\" },\n      \"failure-rate\": { type: \"string\" },\n    },\n    strict: true,\n    allowPositionals: false,\n  })\n\n  // Only input and template are required; the rest fall back to DEFAULTS.\n  const config: CampaignConfig = {\n    inputPath: resolve(requiredOption(values, \"input\")),\n    templateId: requiredOption(values, \"template\"),\n    batchSize: numberOption(\n      values,\n      \"batch-size\",\n      DEFAULTS.batchSize,\n      isPositiveSafeInteger,\n    ),\n    maxInFlight: numberOption(\n      values,\n      \"max-in-flight\",\n      DEFAULTS.maxInFlight,\n      isPositiveSafeInteger,\n    ),\n    requestTimeoutMs: numberOption(\n      values,\n      \"request-timeout-ms\",\n      DEFAULTS.requestTimeoutMs,\n      isPositiveSafeInteger,\n    ),\n    providerLatencyMs: numberOption(\n      values,\n      \"provider-latency-ms\",\n      DEFAULTS.providerLatencyMs,\n      (value) => Number.isSafeInteger(value) && value >= 0,\n    ),\n    failureRate: numberOption(\n      values,\n      \"failure-rate\",\n      DEFAULTS.failureRate,\n      (value) => value >= 0 && value <= 1,\n    ),\n  }\n\n  const result = await runCampaign(config)\n  process.stdout.write(`${JSON.stringify(result)}\\n`)\n  if (result.failed > 0) {\n    process.stderr.write(\n      `${result.failed} ${result.failed === 1 ? \"recipient\" : \"recipients\"} failed\\n`,\n    )\n    process.exitCode = 1\n  }\n}\n\nfunction isPositiveSafeInteger(value: number): boolean {\n  return Number.isSafeInteger(value) && value > 0\n}\n\n// Report the message and exit non-zero instead of crashing with a stack.\nmain().catch((error: unknown) => {\n  if (error instanceof CampaignRunError) {\n    process.stdout.write(`${JSON.stringify(error.result)}\\n`)\n  }\n  console.error(error instanceof Error ? error.message : String(error))\n  process.exitCode = 1\n})\n"},"runcampaign":{"path":"src/campaign/run-campaign.ts","code":"import { performance } from \"node:perf_hooks\"\nimport type {\n  CampaignConfig,\n  CampaignResult,\n  PreparationResult,\n  PreparedRecipient,\n  ProviderBatch,\n} from \"../domain/types.js\"\nimport { CampaignAccumulator } from \"./campaign-accumulator.js\"\nimport { HttpProvider } from \"../provider/http-provider.js\"\nimport {\n  startMock,\n  stopMock,\n  type MockHandle,\n} from \"../provider/mock-provider.js\"\nimport {\n  submitBatches,\n  type ProviderAdapter,\n} from \"../provider/submit-batches.js\"\nimport { batchRecipients } from \"../recipient/batch-recipients.js\"\nimport { prepareRecipients } from \"../recipient/prepare-recipient.js\"\nimport { readRecipients } from \"../recipient/read-recipients.js\"\n\n/**\n * Fatal-run error that still carries the terminal CampaignResult accounting\n * for everything settled before the run stopped, as `result`.\n */\nexport class CampaignRunError extends Error {\n  readonly result: CampaignResult\n\n  constructor(result: CampaignResult, cause: unknown) {\n    // Fatal runs still expose the terminal accounting for work settled so far.\n    super(\"Campaign stopped after a fatal input or infrastructure error\", {\n      cause,\n    })\n    this.name = \"CampaignRunError\"\n    this.result = result\n  }\n}\n\n/**\n * Run one campaign end to end and resolve its CampaignResult. Submits through\n * the injected provider override when given, otherwise starts the built-in\n * local mock provider (configured by the mock-simulation knobs on the config)\n * behind the real HTTP adapter. A fatal input or infrastructure error throws\n * CampaignRunError with the partial accounting attached.\n */\nexport async function runCampaign(\n  config: CampaignConfig,\n  providerOverride: ProviderAdapter | undefined = undefined,\n): Promise<CampaignResult> {\n  const accounting = new CampaignAccumulator()\n  let mock: MockHandle | undefined\n  let provider: ProviderAdapter | undefined\n  let startedAt: number | undefined\n  let result: CampaignResult | undefined\n  let primaryError: unknown\n\n  try {\n    // Resolve the provider: injected override, or local mock + HTTP adapter.\n    if (providerOverride) {\n      provider = providerOverride\n    } else {\n      mock = await startMock({\n        templateId: config.templateId,\n        latencyMs: config.providerLatencyMs,\n        failureRate: config.failureRate,\n      })\n      provider = new HttpProvider(mock.endpoint, config.maxInFlight)\n    }\n    // Both branches above assign provider; bind the narrowed value.\n    const providerClient = provider\n    // Provider setup is excluded so elapsedMs measures campaign processing.\n    startedAt = performance.now()\n\n    // Read → prepare → batch → submit, folding each settled batch into the\n    // tally. \"result\" inside this loop is a batch's ProviderBatchResult, not\n    // the outer CampaignResult.\n    for await (const { batch, result } of submitBatches(\n      campaignBatches(config, (preparation) => {\n        accounting.recordPreparation(preparation)\n      }),\n      providerClient,\n      {\n        maxInFlight: config.maxInFlight,\n        timeoutMs: config.requestTimeoutMs,\n      },\n    )) {\n      accounting.recordBatch(batch, result)\n    }\n\n    result = accounting.toCampaignResult(\n      Math.max(0, Math.round(performance.now() - startedAt)),\n    )\n  } catch (error) {\n    // Fatal path: freeze the tally over whatever settled; teardown below runs\n    // before the wrapped error is thrown.\n    primaryError = error\n    result = accounting.toCampaignResult(\n      startedAt === undefined\n        ? 0\n        : Math.max(0, Math.round(performance.now() - startedAt)),\n    )\n  }\n\n  // Teardown happens after accounting is finalized. A cleanup failure must not\n  // replace the input or submission error that originally stopped the run.\n  let cleanupError: unknown\n  try {\n    if (provider) await provider.close()\n  } catch (error) {\n    cleanupError = error\n  }\n  try {\n    if (mock) await stopMock(mock)\n  } catch (error) {\n    cleanupError ??= error\n  }\n\n  // Exactly one way out: the result, or a CampaignRunError whose cause is the\n  // original failure — never a cleanup error that merely followed it.\n  if (primaryError !== undefined) {\n    throw new CampaignRunError(result, primaryError)\n  }\n  if (cleanupError !== undefined) {\n    throw new CampaignRunError(result, cleanupError)\n  }\n\n  return result\n}\n\n/**\n * Compose read → prepare → batch into the ProviderBatch stream. Every\n * preparation (valid or invalid) is reported through recordPreparation so\n * callers can account for rows that never reach the provider.\n */\nexport async function* campaignBatches(\n  config: Pick<\n    CampaignConfig,\n    \"inputPath\" | \"templateId\" | \"batchSize\"\n  >,\n  recordPreparation: (result: PreparationResult) => void = () => {},\n): AsyncIterable<ProviderBatch> {\n  yield* batchRecipients(\n    validRecipients(readRecipients(config.inputPath), recordPreparation),\n    config.batchSize,\n    config.templateId,\n  )\n}\n\n/** Forward valid recipients downstream after observing every preparation. */\nasync function* validRecipients(\n  inputs: AsyncIterable<{\n    email: string\n    name?: string\n  }>,\n  recordPreparation: (result: PreparationResult) => void,\n): AsyncIterable<PreparedRecipient> {\n  for await (const result of prepareRecipients(inputs)) {\n    recordPreparation(result)\n    if (result.status === \"prepared\") yield result.recipient\n  }\n}\n"},"generator":{"path":"src/generator/generate-recipients.ts","code":"import { createWriteStream } from \"node:fs\"\nimport { Readable, type Writable } from \"node:stream\"\nimport { pipeline } from \"node:stream/promises\"\n\n/** The destination is exactly one of a file path or an open writable stream. */\nexport type GeneratorConfig =\n  | { count: number; outputPath: string; output?: never }\n  | { count: number; output: Writable; outputPath?: never }\n\n/** Synthetic addresses in this domain are authorized only for the local mock. */\nexport const LOCAL_MOCK_ONLY_DOMAIN = \"maildrop.cc\"\n\n/**\n * Generate a local-mock-only Recipient Set with bounded active memory.\n * Resolves once the CSV is fully flushed to the destination; throws a\n * RangeError when count is not a nonnegative safe integer.\n */\nexport async function generateRecipients(\n  config: GeneratorConfig,\n): Promise<void> {\n  if (!Number.isSafeInteger(config.count) || config.count < 0) {\n    throw new RangeError(\"Recipient count must be a nonnegative safe integer\")\n  }\n\n  const output =\n    config.output ??\n    createWriteStream(config.outputPath, { encoding: \"utf8\" })\n  await pipeline(Readable.from(recipientRows(config.count)), output)\n}\n\n/** Yield the header row, then one zero-padded unique customer row per index. */\nasync function* recipientRows(count: number): AsyncIterable<string> {\n  yield \"email,name\\n\"\n\n  for (let index = 1; index <= count; index += 1) {\n    const identifier = String(index).padStart(7, \"0\")\n    yield `customer${identifier}@${LOCAL_MOCK_ONLY_DOMAIN},Customer ${identifier}\\n`\n  }\n}\n"},"csv":{"path":"recipients.csv (sample)","code":"email,name\nalice@example.com,Alice\nbob@example.com,\ncustomer0000001@maildrop.cc,Customer 0000001\n...\n# Generated by src/generator/generate-recipients.ts\n# Bounded memory: streamed, never fully loaded"}};
+var NODES = {
+  csv:        {x:80,   y:90},
+  source:     {x:210,  y:90},
+  prepare:    {x:355,  y:90},
+  batcher:    {x:495,  y:90},
+  gate:       {x:671,  y:90},
+  adapter:    {x:840,  y:90},
+  pool:       {x:950,  y:90},
+  provider:   {x:1085, y:90},
+  accumulator:{x:740,  y:345},
+  result:     {x:980,  y:360},
+};
+var sim, rafId = null, lastTime = 0, activeNode = 'runcampaign';
+
+function $(id) { return document.getElementById(id); }
+
+function showCode(id) {
+  var entry = CODE[id];
+  if (!entry) return;
+  activeNode = id;
+  document.querySelectorAll('.node').forEach(function(n) {
+    n.classList.toggle('active', n.dataset.id === id);
+  });
+  document.querySelectorAll('.chip').forEach(function(c) {
+    c.classList.toggle('active', c.textContent.toLowerCase() === id || (id==='cli'&&c.textContent==='CLI') || (id==='runcampaign'&&c.textContent==='runCampaign') || (id==='generator'&&c.textContent==='Generator'));
+  });
+  $('code-file').textContent = entry.path;
+  var comp = COMPONENTS_DESC[id];
+  $('code-desc').textContent = comp || '';
+  var el = $('code-content');
+  el.textContent = entry.code;
+  el.className = 'language-typescript';
+  // hljs tags highlighted nodes with data-highlighted and then skips them;
+  // clear it so reused #code-content re-highlights on every switch.
+  el.removeAttribute('data-highlighted');
+  if (window.hljs) hljs.highlightElement(el);
+}
+
+var COMPONENTS_DESC = {
+  csv: 'Streaming email,name CSV input',
+  source: 'Stream CSV, bounded memory, fatal on malformed',
+  prepare: 'Validate email, resolve name to "there" fallback',
+  batcher: 'Fixed-size batches, within-batch order, final partial',
+  gate: 'Bound at most C in-flight; Promise.race; completion order',
+  adapter: 'Stored-template batch to HTTP POST, map response',
+  pool: 'Undici Pool, connections: C, timeout, body drain',
+  provider: 'HTTP boundary: one request resolves as accepted, failed, or timed-out',
+  accumulator: 'Both terminal outcome lanes fold into O(1) attempted / accepted / failed counts',
+  result: 'CampaignResult — final accounting type',
+  cli: 'Parse config, run, print result, exit status',
+  runcampaign: 'Compose the pipeline into one resilient lifecycle',
+  generator: 'Stream unique @maildrop.cc recipients to CSV',
+};
+
+function readCtrl() {
+  return {
+    B: +$('ctrl-b').value, C: +$('ctrl-c').value,
+    total: +$('ctrl-total').value, speed: +$('ctrl-speed').value,
+    latency: +$('ctrl-latency').value,
+    invalidRate: +$('ctrl-invalid').value / 100,
+    failureRate: +$('ctrl-failure').value / 100,
+  };
+}
+
+function updateCtrl() {
+  $('val-speed').textContent = $('ctrl-speed').value + '\u00d7';
+  $('val-b').textContent = $('ctrl-b').value;
+  $('val-c').textContent = $('ctrl-c').value;
+  $('val-total').textContent = $('ctrl-total').value;
+  $('val-latency').textContent = $('ctrl-latency').value + 'ms';
+  $('val-invalid').textContent = $('ctrl-invalid').value + '%';
+  $('val-failure').textContent = $('ctrl-failure').value + '%';
+  if (sim && !sim.running && sim.emitted === 0) {
+    sim.cfg = readCtrl();
+    sim.slots = new Array(sim.cfg.C).fill(null);
+    renderGateSlots();
+  }
+}
+
+function createSim() {
+  return {
+    cfg: readCtrl(),
+    running: false, done: false,
+    time: 0, lastEmit: -9999, emitInterval: 90,
+    emitted: 0, dotId: 0, batchId: 0,
+    dots: [], batchBuffer: [], batches: [],
+    slots: new Array(readCtrl().C).fill(null),
+    queue: [],
+    attempted: 0, accepted: 0, failed: 0, active: 0,
+    resultSent: false,
+  };
+}
+
+function togglePlay() {
+  if (!sim) sim = createSim();
+  if (sim.done) { sim = createSim(); }
+  sim.running = !sim.running;
+  $('btn-play').textContent = sim.running ? '\u23f8 Pause' : '\u25b6 Play';
+  $('st-status').textContent = sim.running ? 'running' : 'paused';
+  document.querySelectorAll('.run-config').forEach(function(input) { input.disabled = sim.running || sim.emitted > 0; });
+  if (sim.running) {
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(loop);
+  } else if (rafId) {
+    cancelAnimationFrame(rafId); rafId = null;
+  }
+}
+
+function resetSim() {
+  sim = createSim();
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  $('btn-play').textContent = '\u25b6 Play';
+  document.querySelectorAll('.run-config').forEach(function(input) { input.disabled = false; });
+  $('anim').innerHTML = '';
+  renderGateSlots();
+  updateStats();
+  $('st-status').textContent = 'idle';
+}
+
+function loop(now) {
+  var dt = Math.min(now - lastTime, 100); lastTime = now;
+  if (sim && sim.running) {
+    tick(dt); render();
+    if (sim.running) rafId = requestAnimationFrame(loop);
+    else rafId = null;
+  }
+}
+
+function tick(dt) {
+  var s = sim; if (s.done) return;
+  s.time += dt * s.cfg.speed;
+
+  // Emit recipients
+  while (s.emitted < s.cfg.total && s.time - s.lastEmit >= s.emitInterval) {
+    s.lastEmit += s.emitInterval;
+    s.emitted++;
+    s.dots.push({id:s.dotId++, x:NODES.csv.x, y:NODES.csv.y, tx:NODES.source.x, ty:NODES.source.y, stage:'to_source', kind:'unknown', spd:0.18});
+  }
+
+  // Move dots
+  for (var i=0; i<s.dots.length; i++) {
+    var d = s.dots[i]; if (d.dead) continue;
+    var dx = d.tx-d.x, dy = d.ty-d.y;
+    if (Math.hypot(dx,dy) < 4) { dotArrived(d); }
+    else { var m = Math.min(1, d.spd*s.cfg.speed*(dt/16)); d.x+=dx*m; d.y+=dy*m; }
+  }
+
+  // Move batches
+  for (var j=0; j<s.batches.length; j++) {
+    var b = s.batches[j]; if (b.dead || b.stage==='processing' || b.stage==='waiting') continue;
+    var bdx = b.tx-b.x, bdy = b.ty-b.y;
+    if (Math.hypot(bdx,bdy) < 4) { batchArrived(b); }
+    else { var bm = Math.min(1, 0.14*s.cfg.speed*(dt/16)); b.x+=bdx*bm; b.y+=bdy*bm; }
+  }
+
+  // Process in-flight (decrement latency)
+  for (var k=0; k<s.slots.length; k++) {
+    var sb = s.slots[k];
+    if (sb && sb.stage === 'processing') {
+      sb.latencyLeft -= dt * s.cfg.speed;
+      if (sb.latencyLeft <= 0) settleBatch(sb, k);
+    }
+  }
+
+  // Admit waiting batches to free slots
+  for (var m=0; m<s.slots.length && s.queue.length>0; m++) {
+    if (s.slots[m] === null) {
+      var wb = s.queue.shift();
+      wb.slot = m; wb.stage = 'gate_to_adapter';
+      wb.tx = NODES.adapter.x; wb.ty = NODES.adapter.y;
+      s.slots[m] = wb;
+      renderGateSlots();
+    }
+  }
+
+  // Form batch from buffer
+  var inputDrained = s.emitted >= s.cfg.total && s.dots.length === 0;
+  if (s.batchBuffer.length >= s.cfg.B || (inputDrained && s.batchBuffer.length > 0)) {
+    var kids = s.batchBuffer.splice(0, s.cfg.B);
+    for (var ki=0; ki<kids.length; ki++) kids[ki].dead = true;
+    s.batches.push({
+      id:s.batchId++, x:NODES.batcher.x, y:NODES.batcher.y,
+      tx:NODES.gate.x, ty:NODES.gate.cy || 90,
+      stage:'to_gate', slot:-1, latencyLeft:s.cfg.latency, count:kids.length, failed:0,
+    });
+  }
+
+  // Cleanup dead dots
+  s.dots = s.dots.filter(function(d) { return !d.dead; });
+
+  // After all recipient work settles, publish the one final CampaignResult.
+  s.active = s.slots.filter(function(x){return x!==null;}).length + s.queue.length;
+  var workSettled = s.emitted >= s.cfg.total && s.dots.length === 0 && s.batches.every(function(b){return b.stage==='done';}) && s.queue.length === 0 && s.slots.every(function(x){return x===null;});
+  if (workSettled && !s.resultSent) {
+    s.resultSent = true;
+    s.dots.push({id:s.dotId++, x:830, y:360, tx:NODES.result.x, ty:NODES.result.y, stage:'to_result', kind:'result', spd:.08});
+    $('st-status').textContent = 'finalizing';
+  }
+  if (workSettled && s.resultSent && s.dots.length === 0) {
+    s.done = true; s.running = false;
+    document.querySelectorAll('.run-config').forEach(function(input) { input.disabled = false; });
+    $('btn-play').textContent = '\u25b6 Play';
+    $('st-status').textContent = 'done';
+  }
+  updateStats();
+}
+
+function dotArrived(d) {
+  var s = sim;
+  if (d.stage === 'to_source') {
+    d.stage = 'to_prepare'; d.tx = NODES.prepare.x; d.ty = NODES.prepare.y;
+  } else if (d.stage === 'to_prepare') {
+    s.attempted++;
+    if (Math.random() < s.cfg.invalidRate) {
+      d.kind = 'invalid'; d.stage = 'to_accumulator'; d.tx = NODES.accumulator.x; d.ty = NODES.accumulator.y; s.failed++;
+    } else {
+      d.kind = 'valid'; d.stage = 'to_batcher'; d.tx = NODES.batcher.x; d.ty = NODES.batcher.y;
+    }
+  } else if (d.stage === 'to_batcher') {
+    d.dead = true; s.batchBuffer.push(d);
+  } else if (d.stage === 'to_accumulator' || d.stage === 'to_result') {
+    d.dead = true;
+  }
+}
+
+function batchArrived(b) {
+  var s = sim;
+  if (b.stage === 'to_gate') {
+    b.stage = 'waiting'; s.queue.push(b);
+  } else if (b.stage === 'gate_to_adapter') {
+    b.stage = 'adapter_to_pool'; b.tx = NODES.pool.x; b.ty = NODES.pool.y;
+  } else if (b.stage === 'adapter_to_pool') {
+    b.stage = 'pool_to_provider'; b.tx = NODES.provider.x; b.ty = NODES.provider.y;
+  } else if (b.stage === 'pool_to_provider') {
+    b.stage = 'processing';
+  } else if (b.stage === 'provider_to_accumulator') {
+    s.accepted += b.count - b.failed; s.failed += b.failed;
+    b.stage = 'done'; b.dead = true;
+    if (b.slot >= 0) { s.slots[b.slot] = null; renderGateSlots(); }
+  }
+}
+
+function settleBatch(b, idx) {
+  // The mock fails one request, so every recipient in that batch fails.
+  b.failed = Math.random() < sim.cfg.failureRate ? b.count : 0;
+  b.stage = 'provider_to_accumulator';
+  // Mirror ProviderBatchResult: a failed request fails its entire batch.
+  b.tx = b.failed ? 700 : 780; b.ty = NODES.accumulator.y;
+}
+
+function render() {
+  var s = sim; if (!s) return; var html = '';
+  // Dots
+  for (var i=0; i<s.dots.length; i++) {
+    var d = s.dots[i];
+    var cls = d.kind === 'invalid' ? 'dot invalid' : (d.kind === 'valid' ? 'dot valid' : (d.kind === 'result' ? 'dot result' : 'dot'));
+    html += '<circle class="'+cls+'" cx="'+round(d.x)+'" cy="'+round(d.y)+'" r="4"/>';
+  }
+  // Batches
+  for (var j=0; j<s.batches.length; j++) {
+    var b = s.batches[j]; if (b.dead) continue;
+    var bw = 36, bh = 20;
+    var bx = round(b.x - bw/2), by = round(b.y - bh/2);
+    var bcls = b.failed > 0 ? 'batch-rect failed' : 'batch-rect';
+    html += '<rect class="'+bcls+'" x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="4"/>';
+    var lbl = b.stage === 'processing' ? '\u23f3' : (b.count + '');
+    html += '<text class="batch-text" x="'+round(b.x)+'" y="'+round(b.y+4)+'">'+lbl+'</text>';
+  }
+  // Active slot indicators (batch position in gate)
+  for (var k=0; k<s.slots.length; k++) {
+    var sb = s.slots[k];
+    if (sb && (sb.stage === 'processing' || sb.stage === 'gate_to_adapter' || sb.stage === 'adapter_to_pool' || sb.stage === 'pool_to_provider')) {
+      // show progress bar above slot
+    }
+  }
+  $('anim').innerHTML = html;
+  // Accumulator text
+  $('acc-text').textContent = 'attempted:'+s.attempted+' accepted:'+s.accepted+' failed:'+s.failed;
+}
+
+function renderGateSlots() {
+  var s = sim; if (!s) return;
+  var C = s.cfg.C; var html = '';
+  var slotW = 24, gap = 4, startX = 590, y = 98;
+  for (var i=0; i<C; i++) {
+    var occupied = s.slots[i] !== null;
+    var cls = occupied ? 'slot active' : 'slot';
+    html += '<rect class="'+cls+'" x="'+(startX + i*(slotW+gap))+'" y="'+y+'" width="'+slotW+'" height="14" rx="3"/>';
+  }
+  // Queue indicator
+  if (s.queue.length > 0) {
+    html += '<text class="counter-text" x="671" y="118">queue:'+s.queue.length+'</text>';
+  }
+  $('gate-slots').innerHTML = html;
+}
+
+function updateStats() {
+  var s = sim; if (!s) return;
+  $('st-attempted').textContent = s.attempted;
+  $('st-accepted').textContent = s.accepted;
+  $('st-failed').textContent = s.failed;
+  $('st-active').textContent = s.active;
+  $('st-elapsed').textContent = Math.round(s.time) + 'ms';
+}
+
+function round(n) { return Math.round(n*10)/10; }
+
+// Make SVG nodes work like native controls for keyboard users.
+document.querySelectorAll('.node').forEach(function(node) {
+  node.setAttribute('role', 'button');
+  node.setAttribute('tabindex', '0');
+  node.setAttribute('aria-label', 'Inspect ' + node.dataset.id + ' source');
+  node.addEventListener('keydown', function(event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault(); showCode(node.dataset.id);
+    }
+  });
+});
+
+// Init
+sim = createSim();
+renderGateSlots();
+updateStats();
+showCode('runcampaign');
+updateCtrl();
+</script>
+</body>
+</html>
